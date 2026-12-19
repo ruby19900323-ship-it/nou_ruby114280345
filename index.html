@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruby牧場物語・鄉村部落</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- 載入 Three.js、OrbitControls 與 GLTFLoader (固定穩定版本 0.128.0) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF9EE',
+            wood: '#8B5E3C',
+            woodDark: '#5C3D28',
+            meadow: '#5D8C5A',
+            meadowDark: '#3E643B',
+            amberGlow: '#F5B841',
+            mint: '#8CD7BE',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 全螢幕畫布與基礎樣式 */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #8ED6F5;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    /* 柔和毛玻璃面板 */
+    .glass-panel {
+      background: rgba(255, 250, 240, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(139, 94, 60, 0.22);
+      box-shadow: 0 10px 30px rgba(62, 42, 24, 0.14);
+    }
+
+    /* 自訂捲軸 */
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(139, 94, 60, 0.08); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(139, 94, 60, 0.35); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(139, 94, 60, 0.55); }
+
+    /* 3D 建築上方常駐漂浮名稱標籤 */
+    .building-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    .building-label:hover {
+      transform: translate(-50%, -115%) scale(1.08);
+      z-index: 15;
+    }
+    .building-label.selected {
+      box-shadow: 0 0 0 3px #F5B841, 0 8px 20px rgba(0, 0, 0, 0.22);
+      transform: translate(-50%, -115%) scale(1.08);
+      z-index: 16;
+    }
+
+    /* Ruby 頭頂氣泡台詞 */
+    #ruby-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      z-index: 18;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+    }
+    #ruby-bubble::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      transform: translateX(-50%);
+      border-width: 6px 6px 0 6px;
+      border-style: solid;
+      border-color: rgba(255, 250, 240, 0.95) transparent transparent transparent;
+    }
+
+    /* 滑桿美化 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #E6DAC6;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #5D8C5A;
+      border: 2px solid #FFF9EE;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <!-- 3D 畫布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D 建築常駐漂浮標籤層 + Ruby 對話氣泡 -->
+  <div id="labels-container" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+  <div id="ruby-bubble" class="glass-panel px-3 py-1.5 rounded-2xl text-xs font-bold text-woodDark shadow-md opacity-0">
+    嗨～我是 Ruby！
+  </div>
+
+  <!-- 頂部懸浮半透明毛玻璃工具列 -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pointer-events-none">
+    <!-- 左側標題、金幣計數與模式切換 -->
+    <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between lg:justify-start gap-2.5 pointer-events-auto flex-wrap">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-meadow to-meadowDark text-white flex items-center justify-center shadow-inner text-lg shrink-0">
+          🏡
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-black text-woodDark text-sm sm:text-base tracking-wide">牧場物語・鄉村部落</h1>
+          <p class="text-[10px] text-wood/80 font-medium hidden sm:block">Ruby・同樂</p>
+        </div>
+      </div>
+
+      <!-- 金幣計數器 -->
+      <div class="flex items-center gap-1.5 bg-amberGlow/25 border border-amberGlow/40 px-2.5 py-1 rounded-xl" title="操控 Ruby 收集地上的金幣！">
+        <span class="text-sm">🪙</span>
+        <span id="coin-count" class="text-xs font-black text-woodDark">0</span>
+        <span class="text-[10px] text-wood/70 font-bold">/</span>
+        <span id="coin-total" class="text-[10px] font-bold text-wood/80">15</span>
+      </div>
+
+      <!-- 模式切換按鈕 -->
+      <button id="btn-toggle-mode" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm bg-meadow text-white hover:bg-meadowDark active:scale-95 shrink-0">
+        <span id="mode-icon">👀</span>
+        <span id="mode-text">切換編輯模式</span>
+      </button>
+    </div>
+
+    <!-- 右側：日夜時間、音效開關與資料匯出工具 -->
+    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto">
+      <!-- 時間快捷鍵 -->
+      <div class="flex items-center gap-1 bg-wood/10 p-1 rounded-xl shrink-0">
+        <button data-time="dawn" class="time-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-woodDark hover:bg-white/60">🌅 清晨</button>
+        <button data-time="day" class="time-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all bg-white text-meadowDark shadow-sm">☀️ 白天</button>
+        <button data-time="dusk" class="time-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-woodDark hover:bg-white/60">🌇 黃昏</button>
+        <button data-time="night" class="time-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-woodDark hover:bg-white/60">🌙 夜晚</button>
+        <button id="btn-auto-time" class="px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-woodDark hover:bg-white/60 flex items-center gap-1" title="開啟/關閉時間自動流動">
+          <span id="auto-time-dot" class="w-2 h-2 rounded-full bg-gray-400"></span>自動
+        </button>
+      </div>
+
+      <!-- 音效靜音與重設視角 -->
+      <div class="flex items-center gap-1 shrink-0 pl-1 border-l border-wood/20">
+        <button id="btn-audio-toggle" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream hover:bg-white text-woodDark border border-wood/20 transition-all active:scale-95 flex items-center gap-1">
+          <span id="audio-icon">🔊</span>
+          <span id="audio-text" class="hidden sm:inline">音效開</span>
+        </button>
+        <button id="btn-reset-camera" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream hover:bg-white text-woodDark border border-wood/20 transition-all active:scale-95" title="平滑飛回部落全景視角">
+          🎥 全景
+        </button>
+      </div>
+
+      <!-- 管理者資料匯出／匯入 -->
+      <div id="admin-toolbar-actions" class="flex items-center gap-1.5 shrink-0 pl-1 border-l border-wood/20">
+        <button id="btn-import-json" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream hover:bg-white text-woodDark border border-wood/20 transition-all active:scale-95">
+          📥 匯入JSON
+        </button>
+        <button id="btn-export-json" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream hover:bg-white text-woodDark border border-wood/20 transition-all active:scale-95">
+          📤 匯出JSON
+        </button>
+        <button id="btn-export-html" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amberGlow hover:bg-amber-400 text-woodDark shadow-sm transition-all active:scale-95">
+          🌐 匯出網頁
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 編輯模式頂部明顯狀態提示條 -->
+  <div id="edit-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 glass-panel px-4 py-1.5 rounded-full text-xs font-bold text-woodDark flex items-center gap-2 border-amberGlow pointer-events-none opacity-0 -translate-y-2 transition-all duration-200">
+    <span>🖐️</span>
+    <span>編輯模式：可直接在 3D 畫面按住建築拖曳移動，雙擊建築可平滑拉近聚焦</span>
+  </div>
+
+  <!-- 隱藏的檔案上傳 Input -->
+  <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" />
+  <input type="file" id="gltf-file-input" accept=".glb,.gltf" class="hidden" />
+
+  <!-- 滑鼠移上建築 / Ruby 靠近建築時的左下角提示卡 -->
+  <div id="hover-card" class="fixed bottom-4 left-4 z-20 glass-panel rounded-2xl p-3.5 max-w-xs w-[calc(100%-2rem)] sm:w-auto pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+    <div class="flex items-start gap-2.5">
+      <div id="hover-icon" class="w-10 h-10 rounded-xl bg-meadow/15 flex items-center justify-center text-xl shrink-0">🏠</div>
+      <div>
+        <h3 id="hover-title" class="font-black text-woodDark text-sm">建築名稱</h3>
+        <p id="hover-desc" class="text-xs text-wood/90 mt-0.5 leading-relaxed">簡介內容</p>
+        <p id="hover-hint" class="text-[11px] font-bold text-meadowDark mt-1.5">點擊開啟連結 或 按 E 與建築互動 →</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右下角 Ruby 觸控與快速動作控制器（可收合） -->
+  <div id="ruby-pad-wrap" class="fixed bottom-4 right-4 z-20 flex flex-col items-end gap-2">
+    <div id="ruby-pad-body" class="glass-panel rounded-2xl p-2.5 flex items-center gap-3 shadow-lg">
+      <!-- 十字方向鍵 -->
+      <div class="grid grid-cols-3 gap-1">
+        <div></div>
+        <button data-dir="up" class="pad-btn w-9 h-9 rounded-xl bg-white/80 hover:bg-white active:bg-mint/60 text-woodDark font-black shadow-sm flex items-center justify-center">▲</button>
+        <div></div>
+        <button data-dir="left" class="pad-btn w-9 h-9 rounded-xl bg-white/80 hover:bg-white active:bg-mint/60 text-woodDark font-black shadow-sm flex items-center justify-center">◀</button>
+        <button data-dir="down" class="pad-btn w-9 h-9 rounded-xl bg-white/80 hover:bg-white active:bg-mint/60 text-woodDark font-black shadow-sm flex items-center justify-center">▼</button>
+        <button data-dir="right" class="pad-btn w-9 h-9 rounded-xl bg-white/80 hover:bg-white active:bg-mint/60 text-woodDark font-black shadow-sm flex items-center justify-center">▶</button>
+      </div>
+      <!-- 跳躍與耍寶 -->
+      <div class="flex flex-col gap-1.5">
+        <button id="btn-ruby-jump" class="px-3 py-1.5 rounded-xl bg-mint hover:bg-emerald-300 active:scale-95 text-woodDark text-xs font-black shadow-sm">
+          跳躍 (Space)
+        </button>
+        <button id="btn-ruby-silly" class="px-3 py-1.5 rounded-xl bg-amberGlow/80 hover:bg-amberGlow active:scale-95 text-woodDark text-xs font-black shadow-sm">
+          🤪 耍寶發呆
+        </button>
+        <button id="btn-ruby-coins" class="px-3 py-1 rounded-xl bg-cream hover:bg-white text-woodDark border border-wood/20 text-[10px] font-bold">
+          🪙 重置金幣
+        </button>
+      </div>
+    </div>
+    <button id="btn-toggle-pad" class="glass-panel px-3 py-1 rounded-full text-[11px] font-bold text-woodDark hover:bg-white/90">
+      🎮 收合 Ruby 搖桿
+    </button>
+  </div>
+
+  <!-- 右側收合式編輯面板 (手機版為底部抽屜) -->
+  <aside id="editor-panel" class="fixed z-30 glass-panel transition-transform duration-300 ease-out
+    bottom-0 left-0 right-0 max-h-[60vh] rounded-t-3xl
+    sm:top-20 sm:bottom-3 sm:right-3 sm:left-auto sm:w-80 sm:max-h-none sm:rounded-3xl
+    flex flex-col overflow-hidden translate-y-full sm:translate-y-0 sm:translate-x-[120%]">
+
+    <!-- 面板標頭 -->
+    <div class="px-4 py-3 border-b border-wood/15 flex items-center justify-between bg-white/40 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">🛠️</span>
+        <div>
+          <h2 class="font-black text-woodDark text-sm">部落編輯面板</h2>
+          <p id="save-status" class="text-[10px] font-bold text-meadowDark">已自動儲存至本機</p>
+        </div>
+      </div>
+      <button id="btn-close-editor" class="w-8 h-8 rounded-full bg-wood/10 hover:bg-wood/20 text-woodDark flex items-center justify-center text-sm font-bold transition-colors" title="回到訪客模式">
+        ✕
+      </button>
+    </div>
+
+    <!-- 面板內容捲動區 -->
+    <div class="p-4 overflow-y-auto custom-scroll flex-1 space-y-5">
+
+      <!-- 區塊一：部落區域管理 -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-black text-woodDark flex items-center gap-1.5">🏘️ 部落區域（點選會飛躍聚焦）</h3>
+          <button id="btn-add-building" class="px-2.5 py-1 rounded-lg bg-meadow text-white text-[11px] font-bold hover:bg-meadowDark transition-all active:scale-95">
+            ＋ 新增區域
+          </button>
+        </div>
+        <div id="building-list" class="grid grid-cols-1 gap-1.5 max-h-44 overflow-y-auto custom-scroll pr-1"></div>
+      </section>
+
+      <!-- 區塊二：選取建築屬性編輯 -->
+      <section id="building-editor-section" class="bg-white/50 rounded-2xl p-3 border border-wood/15 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-black text-woodDark flex items-center gap-1.5">✏️ 編輯選取建築</h3>
+          <button id="btn-delete-building" class="px-2 py-0.5 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 text-[11px] font-bold transition-colors">
+            刪除區域
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-3">
+              <label class="block text-[11px] font-bold text-wood mb-1">區域名稱</label>
+              <input id="edit-name" type="text" class="w-full px-3 py-1.5 rounded-xl bg-cream border border-wood/20 text-xs font-medium text-woodDark focus:outline-none focus:ring-2 focus:ring-meadow/50" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-wood mb-1">圖示</label>
+              <input id="edit-icon" type="text" maxlength="4" class="w-full text-center px-1.5 py-1.5 rounded-xl bg-cream border border-wood/20 text-xs font-medium text-woodDark focus:outline-none focus:ring-2 focus:ring-meadow/50" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-wood mb-1">區域簡介</label>
+            <textarea id="edit-desc" rows="2" class="w-full px-3 py-1.5 rounded-xl bg-cream border border-wood/20 text-xs font-medium text-woodDark focus:outline-none focus:ring-2 focus:ring-meadow/50 resize-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-wood mb-1">連結網址 (URL)</label>
+            <input id="edit-url" type="text" placeholder="https://..." class="w-full px-3 py-1.5 rounded-xl bg-cream border border-wood/20 text-xs font-medium text-woodDark focus:outline-none focus:ring-2 focus:ring-meadow/50" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-wood mb-1">建築形狀</label>
+              <select id="edit-shape" class="w-full px-2 py-1.5 rounded-xl bg-cream border border-wood/20 text-xs font-medium text-woodDark focus:outline-none focus:ring-2 focus:ring-meadow/50">
+                <option value="windmill">木屋風車</option>
+                <option value="blocks">積木塔屋</option>
+                <option value="orchard">果園小屋</option>
+                <option value="shrine">許願神社</option>
+                <option value="crystal">水晶占卜屋</option>
+                <option value="cottage">經典木屋</option>
+                <option value="custom_gltf">匯入 3D 模型</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-wood mb-1">主色調</label>
+              <div class="flex items-center gap-2 bg-cream border border-wood/20 rounded-xl px-2 py-1">
+                <input id="edit-color" type="color" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" />
+                <span id="edit-color-hex" class="text-[11px] font-mono text-woodDark">#E07A5F</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 位置 X -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-wood mb-1">
+              <span>位置 X 座標（或 3D 畫面拖曳）</span>
+              <input id="edit-x-num" type="number" step="0.5" min="-16" max="16" class="w-14 text-right bg-cream border border-wood/20 rounded-lg px-1.5 py-0.5 text-[11px]" />
+            </div>
+            <input id="edit-x" type="range" min="-16" max="16" step="0.5" class="w-full" />
+          </div>
+
+          <!-- 位置 Z -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-wood mb-1">
+              <span>位置 Z 座標</span>
+              <input id="edit-z-num" type="number" step="0.5" min="-16" max="16" class="w-14 text-right bg-cream border border-wood/20 rounded-lg px-1.5 py-0.5 text-[11px]" />
+            </div>
+            <input id="edit-z" type="range" min="-16" max="16" step="0.5" class="w-full" />
+          </div>
+
+          <!-- 縮放大小 -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-wood mb-1">
+              <span>縮放大小</span>
+              <span id="edit-scale-val" class="text-meadowDark">1.00x</span>
+            </div>
+            <input id="edit-scale" type="range" min="0.4" max="2.2" step="0.05" class="w-full" />
+          </div>
+
+          <!-- 旋轉方向 -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-wood mb-1">
+              <span>旋轉方向</span>
+              <span id="edit-rot-val" class="text-meadowDark">0°</span>
+            </div>
+            <input id="edit-rot" type="range" min="0" max="360" step="5" class="w-full" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊三：匯入自訂 3D 物件 (GLB / GLTF) -->
+      <section class="bg-white/50 rounded-2xl p-3 border border-wood/15 space-y-2.5">
+        <h3 class="text-xs font-black text-woodDark flex items-center gap-1.5">📦 匯入 3D 物件 (.glb / .gltf)</h3>
+        <p class="text-[10px] text-wood/80 leading-relaxed">從電腦上傳 Low-Poly 模型檔，直接放進部落當作新建築或造景，並支援拖曳移動、縮放與旋轉。</p>
+        <button id="btn-import-gltf" class="w-full px-3 py-2 rounded-xl bg-amberGlow/85 hover:bg-amberGlow text-woodDark text-xs font-black shadow-sm transition-all active:scale-95">
+          ⬆️ 上傳 .glb / .gltf 3D 模型
+        </button>
+      </section>
+
+      <!-- 區塊四：自然造景管理 -->
+      <section class="bg-white/50 rounded-2xl p-3 border border-wood/15 space-y-2.5">
+        <h3 class="text-xs font-black text-woodDark flex items-center gap-1.5">🌲 自然造景管理</h3>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-scenery="tree" class="scenery-add-btn px-2 py-1.5 rounded-xl bg-meadow/15 hover:bg-meadow/25 text-meadowDark text-[11px] font-bold transition-all active:scale-95">＋ 新增樹木</button>
+          <button data-scenery="rock" class="scenery-add-btn px-2 py-1.5 rounded-xl bg-stone-200/80 hover:bg-stone-300/80 text-stone-700 text-[11px] font-bold transition-all active:scale-95">＋ 新增岩石</button>
+          <button data-scenery="cloud" class="scenery-add-btn px-2 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-bold transition-all active:scale-95">＋ 新增雲朵</button>
+          <button data-scenery="flower" class="scenery-add-btn px-2 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-[11px] font-bold transition-all active:scale-95">＋ 新增花叢</button>
+        </div>
+        <div class="flex items-center gap-1.5 pt-1">
+          <button id="btn-remove-scenery" class="flex-1 px-2 py-1.5 rounded-xl bg-cream hover:bg-white border border-wood/20 text-woodDark text-[11px] font-bold transition-all">
+            ↩ 清除最後一個
+          </button>
+          <button id="btn-reset-scenery" class="flex-1 px-2 py-1.5 rounded-xl bg-cream hover:bg-white border border-wood/20 text-woodDark text-[11px] font-bold transition-all">
+            🔄 重置造景
+          </button>
+        </div>
+        <p id="scenery-count" class="text-[10px] text-wood/75 text-center font-medium">目前造景物件：0 個</p>
+      </section>
+
+      <!-- 區塊五：系統操作 -->
+      <section class="pt-1 pb-2">
+        <button id="btn-reset-all" class="w-full px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition-all">
+          ⚠️ 還原預設部落
+        </button>
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- 通用訊息 / 確認對話框 (不使用 alert / confirm) -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-5 transform scale-95 transition-transform duration-200" id="modal-box">
+      <div class="flex items-center gap-3 mb-2">
+        <div id="modal-icon" class="w-10 h-10 rounded-2xl bg-amberGlow/25 flex items-center justify-center text-xl">🏡</div>
+        <h3 id="modal-title" class="font-black text-woodDark text-base">提示</h3>
+      </div>
+      <p id="modal-message" class="text-sm text-wood/90 leading-relaxed mb-5">訊息內容</p>
+      <div id="modal-buttons" class="flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-woodDark/90 text-cream px-4 py-2 rounded-full text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-all duration-300 -translate-y-2">
+    通知訊息
+  </div>
+
+  <script>
+    /**
+     * 牧場物語・鄉村部落 3D 首頁編輯器（Ruby 升級版）
+     * 單一 HTML 檔案架構 - 包含動態石板路、7 種巡走動物、3D 拖曳、相機 Fly-to、Web Audio 合成音效、GLTF 匯入與 Q 版主角 Ruby
+     */
+
+    // ==========================================
+    // 1. 預設資料與常數設定
+    // ==========================================
+    const STORAGE_KEY = 'ranch_village_3d_ruby_v2';
+
+    const EMBEDDED_CONFIG = null; /*__EMBEDDED_CONFIG__*/
+    const IS_STANDALONE_VIEWER = false; /*__IS_STANDALONE_VIEWER__*/
+
+    const SHAPE_META = {
+      windmill:    { label: '木屋風車', icon: '💰' },
+      blocks:      { label: '積木塔屋', icon: '🧩' },
+      orchard:     { label: '果園小屋', icon: '🐍' },
+      shrine:      { label: '許願神社', icon: '🎴' },
+      crystal:     { label: '水晶占卜屋', icon: '🔮' },
+      cottage:     { label: '經典木屋', icon: '🏡' },
+      custom_gltf: { label: '匯入模型', icon: '📦' }
+    };
+
+    const DEFAULT_BUILDINGS = [
+      {
+        id: 'b_accounting',
+        name: '記帳家',
+        icon: '💰',
+        desc: '溫馨的木屋風車，記錄每日收支與金幣存摺。',
+        url: '',
+        shape: 'windmill',
+        color: '#E07A5F',
+        x: -7.5,
+        z: -4.5,
+        scale: 1.05,
+        rotation: 25
+      },
+      {
+        id: 'b_tetris',
+        name: '俄羅斯家',
+        icon: '🧩',
+        desc: '色彩繽紛的積木塔屋，挑戰消除方塊的高分紀錄！',
+        url: '',
+        shape: 'blocks',
+        color: '#4EA8DE',
+        x: 6.5,
+        z: -5.5,
+        scale: 1.0,
+        rotation: -20
+      },
+      {
+        id: 'b_snake',
+        name: '貪食蛇家',
+        icon: '🐍',
+        desc: '藏在蘋果果園裡的小屋，來場療癒又刺激的貪食蛇冒險。',
+        url: '',
+        shape: 'orchard',
+        color: '#6BBF59',
+        x: -8.5,
+        z: 5.5,
+        scale: 1.0,
+        rotation: 50
+      },
+      {
+        id: 'b_gacha',
+        name: '抽卡語錄家',
+        icon: '🎴',
+        desc: '掛滿許願木牌與彩色旗幟的小神社，每天抽一句暖心語錄。',
+        url: '',
+        shape: 'shrine',
+        color: '#F2A541',
+        x: 7.5,
+        z: 4.5,
+        scale: 1.0,
+        rotation: -35
+      },
+      {
+        id: 'b_quiz',
+        name: '心理測驗家',
+        icon: '🔮',
+        desc: '飄浮發光水晶的圓頂草屋，探索你內心的小宇宙。',
+        url: '',
+        shape: 'crystal',
+        color: '#9B72CF',
+        x: 0,
+        z: -9.5,
+        scale: 1.1,
+        rotation: 0
+      }
+    ];
+
+    function createDefaultScenery() {
+      return [
+        { id: 's_t1', type: 'tree', x: -13.5, z: -2.0, scale: 1.2, rotation: 15 },
+        { id: 's_t2', type: 'tree', x: -12.0, z: -9.0, scale: 0.95, rotation: 80 },
+        { id: 's_t3', type: 'tree', x: 11.5, z: -10.5, scale: 1.15, rotation: 40 },
+        { id: 's_t4', type: 'tree', x: 13.5, z: 0.5, scale: 1.05, rotation: 120 },
+        { id: 's_t5', type: 'tree', x: -3.5, z: -13.5, scale: 1.0, rotation: 210 },
+        { id: 's_t6', type: 'tree', x: 4.0, z: -13.0, scale: 1.25, rotation: 300 },
+        { id: 's_t7', type: 'tree', x: -13.0, z: 9.0, scale: 1.1, rotation: 55 },
+        { id: 's_t8', type: 'tree', x: 12.5, z: 9.5, scale: 1.0, rotation: 165 },
+        { id: 's_t9', type: 'tree', x: -4.5, z: 11.5, scale: 0.9, rotation: 25 },
+        { id: 's_r1', type: 'rock', x: -10.5, z: 0.8, scale: 1.0, rotation: 10 },
+        { id: 's_r2', type: 'rock', x: 10.5, z: -2.0, scale: 1.2, rotation: 60 },
+        { id: 's_r3', type: 'rock', x: 3.5, z: 8.5, scale: 0.85, rotation: 130 },
+        { id: 's_r4', type: 'rock', x: -2.8, z: -6.2, scale: 0.7, rotation: 45 },
+        { id: 's_f1', type: 'flower', x: -3.2, z: -1.5, scale: 1.0, rotation: 0 },
+        { id: 's_f2', type: 'flower', x: 3.5, z: -1.8, scale: 1.1, rotation: 40 },
+        { id: 's_f3', type: 'flower', x: -5.2, z: 2.8, scale: 0.9, rotation: 80 },
+        { id: 's_f4', type: 'flower', x: 4.8, z: 2.2, scale: 1.05, rotation: 120 },
+        { id: 's_f5', type: 'flower', x: 1.2, z: 6.8, scale: 1.15, rotation: 20 },
+        { id: 's_c1', type: 'cloud', x: -12, z: -10, scale: 1.2, rotation: 0 },
+        { id: 's_c2', type: 'cloud', x: 14, z: -8, scale: 1.0, rotation: 25 },
+        { id: 's_c3', type: 'cloud', x: 2, z: -16, scale: 1.4, rotation: 10 },
+        { id: 's_c4', type: 'cloud', x: -15, z: 6, scale: 0.9, rotation: 45 },
+        { id: 's_c5', type: 'cloud', x: 13, z: 12, scale: 1.1, rotation: 15 }
+      ];
+    }
+
+    const TIME_PRESETS = {
+      dawn:  { t: 0.05, sky: '#F8C6A8', fog: '#F6D2B8', fogNear: 32, fogFar: 90, sunColor: '#FFD6A5', sunIntensity: 0.95, hemiSky: '#FFE5D9', hemiGround: '#5B6B4F', hemiIntensity: 0.75, sunPos: [-30, 16, 18], nightFactor: 0.25 },
+      day:   { t: 0.30, sky: '#8ED6F5', fog: '#CBEDFB', fogNear: 38, fogFar: 102, sunColor: '#FFF8E7', sunIntensity: 1.25, hemiSky: '#C7EEFF', hemiGround: '#6B8E5B', hemiIntensity: 0.85, sunPos: [22, 34, 20], nightFactor: 0.0 },
+      dusk:  { t: 0.62, sky: '#F29F74', fog: '#EBA684', fogNear: 30, fogFar: 86, sunColor: '#FF9F68', sunIntensity: 1.0,  hemiSky: '#FFD1B3', hemiGround: '#4F5243', hemiIntensity: 0.65, sunPos: [30, 12, -16], nightFactor: 0.55 },
+      night: { t: 0.88, sky: '#182542', fog: '#1F2F52', fogNear: 28, fogFar: 82, sunColor: '#8FB2E8', sunIntensity: 0.45, hemiSky: '#3A507B', hemiGround: '#1F2A22', hemiIntensity: 0.45, sunPos: [-18, 28, -22], nightFactor: 1.0 }
+    };
+
+    const RUBY_SILLY_LINES = [
+      '今天風好舒服喔～打個大哈欠！',
+      '轉圈圈～轉到頭暈暈啦～',
+      '嗯...等一下午餐要吃草莓蛋糕還是蘋果派？',
+      '嘿嘿～我頭上的星星髮夾有沒有亮晶晶？',
+      '突然好想躺在草地上耍廢一下...',
+      '哇！剛剛是不是有小雞從我旁邊衝過去？',
+      '跳一支神秘的牧場怪舞！嘿咻嘿咻～'
+    ];
+
+    // ==========================================
+    // 2. Web Audio API 療癒音效與 BGM 合成器
+    // ==========================================
+    const AudioEngine = {
+      ctx: null,
+      muted: false,
+      bgmTimer: null,
+      bgmNoteIdx: 0,
+      initialized: false,
+      // 牧場物語風溫暖大調五聲音階旋律
+      melody: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 440.00, 523.25, 587.33, 523.25],
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        if (!this.initialized) {
+          this.initialized = true;
+          this.startBGM();
+        }
+      },
+
+      setMuted(m) {
+        this.muted = m;
+        const icon = document.getElementById('audio-icon');
+        const text = document.getElementById('audio-text');
+        if (icon) icon.textContent = m ? '🔇' : '🔊';
+        if (text) text.textContent = m ? '已靜音' : '音效開';
+      },
+
+      playTone(freq, type = 'sine', duration = 0.18, vol = 0.08, endFreq = null) {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+
+      playCoin() {
+        this.playTone(987.77, 'sine', 0.12, 0.09);
+        setTimeout(() => this.playTone(1318.51, 'triangle', 0.24, 0.09), 70);
+      },
+      playJump() {
+        this.playTone(280, 'sine', 0.18, 0.08, 620);
+      },
+      playClick() {
+        this.playTone(620, 'triangle', 0.07, 0.06, 780);
+      },
+      playPlace() {
+        this.playTone(360, 'sine', 0.1, 0.08, 220);
+      },
+      playSilly() {
+        const notes = [440, 554, 493, 659];
+        notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.11, 0.065), i * 75));
+      },
+
+      startBGM() {
+        if (this.bgmTimer) return;
+        this.bgmTimer = setInterval(() => {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          const freq = this.melody[this.bgmNoteIdx % this.melody.length];
+          this.bgmNoteIdx++;
+          this.playTone(freq, 'sine', 0.65, 0.022);
+          if (this.bgmNoteIdx % 4 === 1) {
+            this.playTone(freq / 2, 'triangle', 1.1, 0.016);
+          }
+        }, 720);
+      }
+    };
+
+    // ==========================================
+    // 3. 全域狀態
+    // ==========================================
+    let state = { buildings: [], scenery: [], timeMode: 'day', autoTime: false };
+    let isEditMode = false;
+    let selectedBuildingId = null;
+    let hoveredBuildingId = null;
+    let isDraggingBuilding = false;
+    let draggedBuildingId = null;
+    let dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    let dragOffset = new THREE.Vector3();
+
+    // Three.js 核心
+    let scene, camera, renderer, controls, sunLight, hemiLight, starsPoints;
+    let buildingGroups = new Map();
+    let customModelCache = new Map(); // id -> THREE.Group (記憶體快取 GLB/GLTF)
+    let sceneryGroups = new Map();
+    let stonePathsGroup = null;
+    let lampEmissiveMats = [];
+    let cloudMeshes = [];
+    let animals = [];
+    let coins = [];
+    let collectedCoinCount = 0;
+
+    // 相機平滑飛躍 (Fly-to) 目標
+    let cameraFlyTarget = null; // { camPos: Vector3, lookAt: Vector3 }
+
+    // 射線偵測
+    let raycaster = new THREE.Raycaster();
+    let pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let currentTimeT = TIME_PRESETS.day.t;
+    let currentNightFactor = 0;
+
+    // Ruby 角色狀態
+    let ruby = null;
+    let rubyPos = new THREE.Vector3(0, 0, 4.5);
+    let rubyVelY = 0;
+    let rubyGrounded = true;
+    let rubyHeading = Math.PI;
+    let rubyIdleTimer = 0;
+    let rubySillyAction = null; // null | 'spin' | 'wobble' | 'roll' | 'dance'
+    let rubySillyTimer = 0;
+    let rubyBubbleTimer = 0;
+    let keys = { up: false, down: false, left: false, right: false, shift: false };
+    let padDirs = { up: false, down: false, left: false, right: false };
+    let nearBuildingId = null;
+
+    // ==========================================
+    // 4. 資料讀取與儲存
+    // ==========================================
+    function loadState() {
+      if (EMBEDDED_CONFIG && typeof EMBEDDED_CONFIG === 'object') {
+        state = {
+          buildings: Array.isArray(EMBEDDED_CONFIG.buildings) ? EMBEDDED_CONFIG.buildings : structuredClone(DEFAULT_BUILDINGS),
+          scenery: Array.isArray(EMBEDDED_CONFIG.scenery) ? EMBEDDED_CONFIG.scenery : createDefaultScenery(),
+          timeMode: TIME_PRESETS[EMBEDDED_CONFIG.timeMode] ? EMBEDDED_CONFIG.timeMode : 'day',
+          autoTime: Boolean(EMBEDDED_CONFIG.autoTime)
+        };
+        return;
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.buildings)) {
+            state = {
+              buildings: parsed.buildings,
+              scenery: Array.isArray(parsed.scenery) ? parsed.scenery : createDefaultScenery(),
+              timeMode: TIME_PRESETS[parsed.timeMode] ? parsed.timeMode : 'day',
+              autoTime: Boolean(parsed.autoTime)
+            };
+            return;
+          }
+        }
+      } catch (e) { console.warn('讀取本機儲存失敗：', e); }
+
+      state = {
+        buildings: structuredClone(DEFAULT_BUILDINGS),
+        scenery: createDefaultScenery(),
+        timeMode: 'day',
+        autoTime: false
+      };
+    }
+
+    function saveState() {
+      if (IS_STANDALONE_VIEWER) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById('save-status');
+        if (el) {
+          const d = new Date();
+          el.textContent = `已自動儲存 (${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')})`;
+        }
+      } catch (e) { console.warn('儲存失敗：', e); }
+    }
+
+    // ==========================================
+    // 5. Three.js 場景初始化
+    // ==========================================
+    function initScene() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(TIME_PRESETS.day.sky);
+      scene.fog = new THREE.Fog(TIME_PRESETS.day.fog, TIME_PRESETS.day.fogNear, TIME_PRESETS.day.fogFar);
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 220);
+      camera.position.set(0, 18, 29);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.08;
+      controls.minDistance = 6;
+      controls.maxDistance = 54;
+      controls.target.set(0, 0.5, -1);
+
+      // 當使用者手動操作鏡頭時，取消 Fly-to 平滑動畫
+      controls.addEventListener('start', () => { cameraFlyTarget = null; });
+
+      hemiLight = new THREE.HemisphereLight(0xc7eeff, 0x6b8e5b, 0.85);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff8e7, 1.25);
+      sunLight.position.set(22, 34, 20);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 95;
+      const d = 24;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      // 夜晚星空
+      const starGeo = new THREE.BufferGeometry();
+      const starPos = [];
+      for (let i = 0; i < 220; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI * 0.45;
+        const r = 75 + Math.random() * 20;
+        starPos.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) + 8, r * Math.sin(phi) * Math.sin(theta));
+      }
+      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xfff8d6, size: 0.7, transparent: true, opacity: 0 });
+      starsPoints = new THREE.Points(starGeo, starMat);
+      scene.add(starsPoints);
+
+      buildIslandEnvironment();
+
+      stonePathsGroup = new THREE.Group();
+      scene.add(stonePathsGroup);
+
+      applyTimePreset(state.timeMode, true);
+    }
+
+    function buildIslandEnvironment() {
+      // 主島嶼草皮
+      const island = new THREE.Mesh(
+        new THREE.CylinderGeometry(18.5, 17.5, 2.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x88c973, flatShading: true, roughness: 0.9 })
+      );
+      island.position.y = -1.1;
+      island.receiveShadow = true;
+      scene.add(island);
+
+      // 島嶼底部泥土岩層
+      const base = new THREE.Mesh(
+        new THREE.ConeGeometry(17.5, 8.5, 18),
+        new THREE.MeshStandardMaterial({ color: 0xb68a60, flatShading: true, roughness: 0.95 })
+      );
+      base.rotation.x = Math.PI;
+      base.position.y = -6.4;
+      scene.add(base);
+
+      // 中央廣場泥土圓盤
+      const plaza = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.2, 4.4, 0.08, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe2c799, flatShading: true, roughness: 0.95 })
+      );
+      plaza.position.y = 0.03;
+      plaza.receiveShadow = true;
+      scene.add(plaza);
+
+      // 中央小噴泉 / 鵝卵石水池
+      const poolRim = new THREE.Mesh(
+        new THREE.TorusGeometry(1.7, 0.25, 6, 12),
+        new THREE.MeshStandardMaterial({ color: 0xc2beb3, flatShading: true, roughness: 0.9 })
+      );
+      poolRim.rotation.x = Math.PI / 2;
+      poolRim.position.set(0, 0.14, 0);
+      poolRim.receiveShadow = true;
+      poolRim.castShadow = true;
+      scene.add(poolRim);
+
+      const water = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.55, 1.55, 0.12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x67c6e3, flatShading: true, roughness: 0.2, transparent: true, opacity: 0.9 })
+      );
+      water.position.set(0, 0.12, 0);
+      scene.add(water);
+
+      // 柵欄
+      const fenceMat = new THREE.MeshStandardMaterial({ color: 0xa6754d, flatShading: true });
+      for (let i = 0; i < 20; i++) {
+        const ang = (i / 20) * Math.PI * 2;
+        if (Math.abs(ang - Math.PI) < 0.35) continue;
+        const fx = Math.sin(ang) * 16.5;
+        const fz = -Math.cos(ang) * 16.5;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.0, 0.28), fenceMat);
+        post.position.set(fx, 0.5, fz);
+        post.rotation.y = -ang;
+        post.castShadow = true;
+        scene.add(post);
+
+        const nextAng = ((i + 1) / 20) * Math.PI * 2;
+        if (Math.abs(nextAng - Math.PI) >= 0.35 && i < 19) {
+          const nfx = Math.sin(nextAng) * 16.5;
+          const nfz = -Math.cos(nextAng) * 16.5;
+          const dist = Math.hypot(nfx - fx, nfz - fz);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(dist, 0.14, 0.12), fenceMat);
+          rail.position.set((fx + nfx) / 2, 0.72, (fz + nfz) / 2);
+          rail.lookAt(nfx, 0.72, nfz);
+          rail.rotateY(Math.PI / 2);
+          rail.castShadow = true;
+          scene.add(rail);
+        }
+      }
+
+      // 部落暖光路燈
+      const lampPositions = [[-3.6, -2.5], [3.6, -2.5], [-4.2, 3.2], [4.2, 3.2], [0, -5.8], [0, 5.2]];
+      lampPositions.forEach(([lx, lz]) => {
+        const lampGroup = new THREE.Group();
+        lampGroup.position.set(lx, 0, lz);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.2, 6), fenceMat);
+        pole.position.y = 1.1;
+        pole.castShadow = true;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.25, 6), new THREE.MeshStandardMaterial({ color: 0x5c4636, flatShading: true }));
+        cap.position.y = 2.45;
+        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffc857, emissiveIntensity: 0.08, roughness: 0.2 });
+        lampEmissiveMats.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), bulbMat);
+        bulb.position.y = 2.2;
+        lampGroup.add(pole, cap, bulb);
+        scene.add(lampGroup);
+      });
+    }
+
+    // 動態重新鋪設石板路（連接中央廣場到每一間房子）
+    function rebuildStonePaths() {
+      while (stonePathsGroup.children.length > 0) {
+        stonePathsGroup.remove(stonePathsGroup.children[0]);
+      }
+      const stoneMatA = new THREE.MeshStandardMaterial({ color: 0xdccbb2, flatShading: true, roughness: 0.9 });
+      const stoneMatB = new THREE.MeshStandardMaterial({ color: 0xcfc4b0, flatShading: true, roughness: 0.95 });
+
+      state.buildings.forEach((b, bIdx) => {
+        const dist = Math.hypot(b.x, b.z);
+        if (dist < 3.2) return;
+        const dirX = b.x / dist;
+        const dirZ = b.z / dist;
+        const perpX = -dirZ;
+        const perpZ = dirX;
+        const step = 1.05;
+        for (let r = 3.2; r < dist - 2.0; r += step) {
+          const wave = Math.sin(r * 0.75 + bIdx * 1.7) * 0.4;
+          const sx = dirX * r + perpX * wave;
+          const sz = dirZ * r + perpZ * wave;
+          const stone = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.42 + (Math.sin(r * 3) * 0.08), 0.5, 0.08, 7),
+            (Math.floor(r) % 2 === 0) ? stoneMatA : stoneMatB
+          );
+          stone.position.set(sx, 0.04, sz);
+          stone.rotation.y = (r + bIdx) * 0.8;
+          stone.receiveShadow = true;
+          stonePathsGroup.add(stone);
+        }
+      });
+    }
+
+    // ==========================================
+    // 6. 建立建築與匯入自訂 GLTF 模型
+    // ==========================================
+    function createWindowMat() {
+      return new THREE.MeshStandardMaterial({
+        color: 0xfff0b3,
+        emissive: 0xffc247,
+        emissiveIntensity: currentNightFactor * 1.4,
+        roughness: 0.3
+      });
+    }
+
+    function createBuildingMesh(data) {
+      const root = new THREE.Group();
+      const mainColor = new THREE.Color(data.color || '#E07A5F');
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b5e3c, flatShading: true });
+      const creamMat = new THREE.MeshStandardMaterial({ color: 0xfef6e4, flatShading: true });
+      const roofMat = new THREE.MeshStandardMaterial({ color: mainColor, flatShading: true, roughness: 0.75 });
+      const emissiveMats = [];
+      let windmillBlades = null;
+      let crystal = null;
+
+      // 若是匯入的 3D 模型
+      if (data.shape === 'custom_gltf' && customModelCache.has(data.id)) {
+        const cloned = customModelCache.get(data.id).clone(true);
+        root.add(cloned);
+      } else {
+        // 共通底座
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xc2b9a7, flatShading: true }));
+        base.position.y = 0.11;
+        base.receiveShadow = true;
+        root.add(base);
+
+        if (data.shape === 'windmill') {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 2.6), creamMat);
+          body.position.y = 1.2; body.castShadow = true; body.receiveShadow = true; root.add(body);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.8, 4), roofMat);
+          roof.position.y = 3.1; roof.rotation.y = Math.PI / 4; roof.castShadow = true; root.add(roof);
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.15, 0.12), woodMat);
+          door.position.set(0, 0.72, 1.32); root.add(door);
+          const wMat = createWindowMat(); emissiveMats.push(wMat);
+          const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.12), wMat); w1.position.set(-0.85, 1.45, 1.32);
+          const w2 = w1.clone(); w2.position.set(0.85, 1.45, 1.32); root.add(w1, w2);
+
+          windmillBlades = new THREE.Group();
+          windmillBlades.position.set(0, 2.4, 1.48);
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.25, 8), new THREE.MeshStandardMaterial({ color: 0xf5b841, metalness: 0.4, roughness: 0.4 }));
+          hub.rotation.x = Math.PI / 2; windmillBlades.add(hub);
+          const bladeMat = new THREE.MeshStandardMaterial({ color: 0xffe08a, flatShading: true });
+          for (let i = 0; i < 4; i++) {
+            const bg = new THREE.Group(); bg.rotation.z = (i * Math.PI) / 2;
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.55, 0.08), bladeMat);
+            blade.position.y = 0.85; blade.castShadow = true; bg.add(blade); windmillBlades.add(bg);
+          }
+          root.add(windmillBlades);
+
+        } else if (data.shape === 'blocks') {
+          const colors = [data.color, '#F4D35E', '#EE964B', '#52B788'];
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 2.2), new THREE.MeshStandardMaterial({ color: colors[0], flatShading: true })); b1.position.set(0, 0.75, 0); b1.castShadow = true;
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 1.8), new THREE.MeshStandardMaterial({ color: colors[1], flatShading: true })); b2.position.set(-0.35, 1.9, 0.1); b2.castShadow = true;
+          const b3 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.4), new THREE.MeshStandardMaterial({ color: colors[2], flatShading: true })); b3.position.set(0.3, 3.0, -0.1); b3.castShadow = true;
+          const b4 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.9, 0.95), new THREE.MeshStandardMaterial({ color: colors[3], flatShading: true })); b4.position.set(0.1, 3.95, 0); b4.castShadow = true;
+          root.add(b1, b2, b3, b4);
+          const wMat = createWindowMat(); emissiveMats.push(wMat);
+          const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.12), wMat); w1.position.set(0.6, 0.9, 1.12);
+          const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.12), wMat); w2.position.set(-0.35, 2.0, 1.02);
+          const w3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.12), wMat); w3.position.set(0.3, 3.0, 0.62);
+          root.add(w1, w2, w3);
+
+        } else if (data.shape === 'orchard') {
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.75, 2.0, 8), creamMat); body.position.y = 1.15; body.castShadow = true;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.6, 8), roofMat); roof.position.y = 2.9; roof.castShadow = true;
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.14), woodMat); door.position.set(0, 0.72, 1.62);
+          const wMat = createWindowMat(); emissiveMats.push(wMat);
+          const win = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.12, 8), wMat); win.rotation.x = Math.PI / 2; win.position.set(0, 2.25, 1.18);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.2, 6), woodMat); trunk.position.set(1.75, 0.75, 0.6); trunk.castShadow = true;
+          const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), new THREE.MeshStandardMaterial({ color: 0x5da455, flatShading: true })); crown.position.set(1.75, 1.75, 0.6); crown.castShadow = true;
+          const appleMat = new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true });
+          const a1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), appleMat); a1.position.set(1.35, 1.9, 1.2);
+          const a2 = a1.clone(); a2.position.set(2.1, 1.6, 1.1);
+          root.add(body, roof, door, win, trunk, crown, a1, a2);
+
+        } else if (data.shape === 'shrine') {
+          const platform = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.35, 2.4), woodMat); platform.position.y = 0.35; platform.castShadow = true;
+          const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.7, 1.8), creamMat); body.position.y = 1.35; body.castShadow = true;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.5, 4), roofMat); roof.position.y = 2.9; roof.rotation.y = Math.PI / 4; roof.castShadow = true;
+          const toriiMat = new THREE.MeshStandardMaterial({ color: 0xd94e3b, flatShading: true });
+          const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.8, 6), toriiMat); p1.position.set(-0.9, 1.0, 1.8);
+          const p2 = p1.clone(); p2.position.set(0.9, 1.0, 1.8);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 0.2), toriiMat); bar.position.set(0, 1.85, 1.8); bar.castShadow = true;
+          const wMat = createWindowMat(); emissiveMats.push(wMat);
+          const lan1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), wMat); lan1.position.set(-0.7, 1.65, 1.02);
+          const lan2 = lan1.clone(); lan2.position.set(0.7, 1.65, 1.02);
+          root.add(platform, body, roof, p1, p2, bar, lan1, lan2);
+
+        } else if (data.shape === 'crystal') {
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 1.7, 10), creamMat); body.position.y = 1.0; body.castShadow = true;
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), roofMat); dome.position.y = 1.8; dome.castShadow = true;
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.05, 0.14), woodMat); door.position.set(0, 0.65, 1.8);
+          const wMat = createWindowMat(); emissiveMats.push(wMat);
+          const w1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), wMat); w1.position.set(-1.1, 1.35, 1.45);
+          const w2 = w1.clone(); w2.position.set(1.1, 1.35, 1.45);
+          const cMat = new THREE.MeshStandardMaterial({ color: 0xd8b4fe, emissive: 0x9b5de5, emissiveIntensity: 0.55 + currentNightFactor * 0.9, flatShading: true, roughness: 0.2 });
+          emissiveMats.push(cMat);
+          crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), cMat); crystal.position.y = 4.2; crystal.castShadow = true;
+          root.add(body, dome, door, w1, w2, crystal);
+
+        } else {
+          // 經典木屋 cottage / custom_gltf fallback
+          const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.9, 2.3), creamMat); body.position.y = 1.1; body.castShadow = true;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.5, 4), roofMat); roof.position.y = 2.75; roof.rotation.y = Math.PI / 4; roof.castShadow = true;
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.12), woodMat); door.position.set(0, 0.7, 1.18);
+          const wMat = createWindowMat(); emissiveMats.push(wMat);
+          const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.12), wMat); w1.position.set(-0.8, 1.35, 1.18);
+          root.add(body, roof, door, w1);
+        }
+      }
+
+      root.position.set(data.x, 0, data.z);
+      root.scale.setScalar(data.scale || 1);
+      root.rotation.y = THREE.MathUtils.degToRad(data.rotation || 0);
+      root.traverse(obj => {
+        if (obj.isMesh) {
+          obj.userData.buildingId = data.id;
+          obj.castShadow = true;
+        }
+      });
+
+      return { group: root, windmillBlades, crystal, emissiveMats, data };
+    }
+
+    function rebuildAllBuildings() {
+      buildingGroups.forEach(entry => scene.remove(entry.group));
+      buildingGroups.clear();
+      const labelsContainer = document.getElementById('labels-container');
+      labelsContainer.innerHTML = '';
+
+      state.buildings.forEach(data => {
+        const entry = createBuildingMesh(data);
+        scene.add(entry.group);
+        buildingGroups.set(data.id, entry);
+
+        const label = document.createElement('button');
+        label.className = 'building-label glass-panel px-2.5 py-1 rounded-full text-xs font-black text-woodDark flex items-center gap-1';
+        label.dataset.id = data.id;
+        const icon = data.icon || (SHAPE_META[data.shape]?.icon || '🏠');
+        label.innerHTML = `<span>${escapeHtml(icon)}</span><span>${escapeHtml(data.name)}</span>`;
+        if (isEditMode && data.id === selectedBuildingId) label.classList.add('selected');
+        label.addEventListener('click', (e) => {
+          e.stopPropagation();
+          AudioEngine.unlock();
+          handleBuildingClick(data.id);
+        });
+        labelsContainer.appendChild(label);
+      });
+
+      rebuildStonePaths();
+      renderBuildingListUI();
+    }
+
+    function updateSingleBuildingTransform(id) {
+      const entry = buildingGroups.get(id);
+      const data = state.buildings.find(b => b.id === id);
+      if (!entry || !data) return;
+      entry.group.position.set(data.x, 0, data.z);
+      entry.group.scale.setScalar(data.scale || 1);
+      entry.group.rotation.y = THREE.MathUtils.degToRad(data.rotation || 0);
+      entry.data = data;
+      rebuildStonePaths();
+    }
+
+    // 匯入 GLB/GLTF 檔案並建立新區域
+    function handleGLTFUpload(file) {
+      if (!THREE.GLTFLoader) {
+        showToast('GLTFLoader 尚未載入，請檢查網路連線');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const loader = new THREE.GLTFLoader();
+        loader.parse(e.target.result, '', (gltf) => {
+          const model = gltf.scene;
+          // 自動正規化模型大小至約 2.8 單位高，並對齊地面
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const normScale = 2.8 / maxDim;
+          model.scale.setScalar(normScale);
+          const box2 = new THREE.Box3().setFromObject(model);
+          model.position.y -= box2.min.y;
+
+          const newId = 'b_gltf_' + Date.now();
+          customModelCache.set(newId, model);
+
+          const cleanName = file.name.replace(/\.(glb|gltf)$/i, '').slice(0, 12) || '匯入物件';
+          const newB = {
+            id: newId,
+            name: cleanName,
+            icon: '📦',
+            desc: '使用者匯入的自訂 3D 模型物件，可在編輯模式自由擺放。',
+            url: '',
+            shape: 'custom_gltf',
+            color: '#F5B841',
+            x: Number(((Math.random() - 0.5) * 10).toFixed(1)),
+            z: Number(((Math.random() - 0.5) * 10).toFixed(1)),
+            scale: 1.0,
+            rotation: 0
+          };
+          state.buildings.push(newB);
+          selectedBuildingId = newId;
+          saveState();
+          rebuildAllBuildings();
+          populateEditorForm();
+          flyToBuilding(newId);
+          AudioEngine.playPlace();
+          showToast(`成功匯入 3D 模型「${cleanName}」！`);
+        }, (err) => {
+          console.error(err);
+          showToast('解析 3D 模型失敗，請確認檔案格式正確');
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // ==========================================
+    // 7. 7 種可愛動物巡走系統
+    // ==========================================
+    function createAnimalMesh(type) {
+      const g = new THREE.Group();
+      const mat = (c) => new THREE.MeshStandardMaterial({ color: c, flatShading: true });
+      let head, legs = [];
+
+      if (type === 'dog') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.36, 0.72), mat(0xd49a6a)); body.position.y = 0.34;
+        head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.36, 0.38), mat(0xe3b184)); head.position.set(0, 0.52, 0.4);
+        const earL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.14), mat(0x8b5e3c)); earL.position.set(-0.2, 0.05, 0);
+        const earR = earL.clone(); earR.position.x = 0.2; head.add(earL, earR);
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), mat(0x8b5e3c)); tail.position.set(0, 0.52, -0.4); tail.rotation.x = -0.6;
+        g.add(body, head, tail);
+      } else if (type === 'cat') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.62), mat(0xffe0b2)); body.position.y = 0.28;
+        head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.32), mat(0xffe0b2)); head.position.set(0, 0.46, 0.34);
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 4), mat(0xf4a261)); earL.position.set(-0.11, 0.2, 0);
+        const earR = earL.clone(); earR.position.x = 0.11; head.add(earL, earR);
+        const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.42, 6), mat(0xf4a261)); tail.position.set(0, 0.5, -0.36); tail.rotation.x = -0.5;
+        g.add(body, head, tail);
+      } else if (type === 'rabbit') {
+        const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), mat(0xffffff)); body.position.y = 0.28;
+        head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 7, 7), mat(0xffffff)); head.position.set(0, 0.48, 0.22);
+        const earL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.06), mat(0xffc8dd)); earL.position.set(-0.08, 0.28, 0);
+        const earR = earL.clone(); earR.position.x = 0.08; head.add(earL, earR);
+        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), mat(0xffffff)); tail.position.set(0, 0.24, -0.28);
+        g.add(body, head, tail);
+      } else if (type === 'pig') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.44, 0.72), mat(0xffafcc)); body.position.y = 0.36;
+        head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.4, 0.36), mat(0xffb5ce)); head.position.set(0, 0.45, 0.42);
+        const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 8), mat(0xf28482)); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.04, 0.2); head.add(snout);
+        g.add(body, head);
+      } else if (type === 'sheep') {
+        const wool = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), mat(0xfffdf7)); wool.position.y = 0.48;
+        head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.32), mat(0x4a4e69)); head.position.set(0, 0.52, 0.42);
+        const earL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.08), mat(0x4a4e69)); earL.position.set(-0.18, 0.05, 0);
+        const earR = earL.clone(); earR.position.x = 0.18; head.add(earL, earR);
+        g.add(wool, head);
+      } else if (type === 'chick') {
+        const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), mat(0xffe066)); body.position.y = 0.24;
+        head = body;
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 4), mat(0xf48c06)); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.02, 0.22); body.add(beak);
+        g.add(body);
+      } else {
+        // duck 小鴨
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 6), mat(0xffffff)); body.scale.set(0.95, 0.85, 1.25); body.position.y = 0.24;
+        head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 7, 6), mat(0xffffff)); head.position.set(0, 0.48, 0.24);
+        const bill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.18), mat(0xff9f1c)); bill.position.set(0, -0.02, 0.18); head.add(bill);
+        g.add(body, head);
+      }
+
+      // 眼睛
+      if (type !== 'chick') {
+        const eyeGeo = new THREE.SphereGeometry(0.032, 5, 5);
+        const eyeMat = mat(0x222222);
+        const e1 = new THREE.Mesh(eyeGeo, eyeMat); e1.position.set(-0.1, 0.06, 0.18);
+        const e2 = e1.clone(); e2.position.x = 0.1;
+        head.add(e1, e2);
+      }
+
+      g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      return g;
+    }
+
+    function initAnimals() {
+      const types = ['dog', 'cat', 'rabbit', 'pig', 'sheep', 'chick', 'duck'];
+      types.forEach((type, i) => {
+        const mesh = createAnimalMesh(type);
+        const angle = (i / types.length) * Math.PI * 2;
+        const radius = 3.8 + (i % 3) * 2.5;
+        mesh.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+        scene.add(mesh);
+        animals.push({
+          type,
+          mesh,
+          angle,
+          radius,
+          speed: 0.22 + Math.random() * 0.28,
+          hopPhase: Math.random() * Math.PI * 2,
+          dir: i % 2 === 0 ? 1 : -1
+        });
+      });
+    }
+
+    // ==========================================
+    // 8. 可愛主角 Ruby（約 2 頭身 Q 版）
+    // ==========================================
+    function createRuby() {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdfc4, flatShading: true });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x6f432a, flatShading: true }); // 栗棕色中長髮
+      const mintMat = new THREE.MeshStandardMaterial({ color: 0x8cd7be, flatShading: true }); // 薄荷綠上衣
+      const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff8eb, flatShading: true }); // 奶油白吊帶褲
+      const bagMat = new THREE.MeshStandardMaterial({ color: 0xffe599, flatShading: true }); // 奶油黃色小背包
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true }); // 白色休閒鞋
+      const starMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 0.25, flatShading: true });
+
+      // 身體容器（方便做跳躍/歪頭/轉圈動作）
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
+
+      // 腿與白色休閒鞋
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.18), creamMat); legL.position.set(-0.14, 0.22, 0);
+      const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.28), shoeMat); shoeL.position.set(0, -0.14, 0.04); legL.add(shoeL);
+      const legR = legL.clone(); legR.position.x = 0.14;
+      bodyPivot.add(legL, legR);
+
+      // 軀幹（薄荷綠上衣＋奶油白吊帶褲）
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.44, 0.38), mintMat); torso.position.y = 0.54;
+      const overalls = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.28, 0.4), creamMat); overalls.position.y = -0.1; torso.add(overalls);
+      const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.41), creamMat); strapL.position.set(-0.16, 0.08, 0);
+      const strapR = strapL.clone(); strapR.position.x = 0.16; torso.add(strapL, strapR);
+      bodyPivot.add(torso);
+
+      // 手臂（薄荷綠袖子）
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.16), mintMat); armL.position.set(-0.36, 0.56, 0);
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), skinMat); handL.position.y = -0.2; armL.add(handL);
+      const armR = armL.clone(); armR.position.x = 0.36;
+      bodyPivot.add(armL, armR);
+
+      // 奶油黃色小背包
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.22), bagMat);
+      bag.position.set(0, 0.56, -0.28);
+      bodyPivot.add(bag);
+
+      // 頭部（2頭身比例：大頭可愛）
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.15, 0);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.78, 0.76), skinMat);
+      headGroup.add(head);
+
+      // 栗棕色中長髮（頂部＋後髮片＋側瀏海）
+      const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.3, 0.84), hairMat); hairTop.position.set(0, 0.32, -0.02);
+      const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.82, 0.28), hairMat); hairBack.position.set(0, -0.06, -0.34);
+      const hairSideL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.48), hairMat); hairSideL.position.set(-0.44, -0.04, -0.08);
+      const hairSideR = hairSideL.clone(); hairSideR.position.x = 0.44;
+      const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.2, 0.14), hairMat); bangs.position.set(0, 0.2, 0.36);
+      headGroup.add(hairTop, hairBack, hairSideL, hairSideR, bangs);
+
+      // 金色星星髮夾（明顯點綴在左側髮梢）
+      const starClip = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), starMat);
+      starClip.position.set(-0.34, 0.26, 0.43);
+      starClip.scale.set(1.1, 1.1, 0.5);
+      headGroup.add(starClip);
+
+      // 大眼睛與腮紅
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2b1e16 });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), eyeMat); eyeL.position.set(-0.2, 0.0, 0.38); eyeL.scale.set(0.85, 1.2, 0.4);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.2;
+      const cheekMat = new THREE.MeshStandardMaterial({ color: 0xffa8a8, transparent: true, opacity: 0.75 });
+      const cheekL = new THREE.Mesh(new THREE.CircleGeometry(0.08, 8), cheekMat); cheekL.position.set(-0.28, -0.14, 0.39);
+      const cheekR = cheekL.clone(); cheekR.position.x = 0.28;
+      headGroup.add(eyeL, eyeR, cheekL, cheekR);
+
+      bodyPivot.add(headGroup);
+      root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      root.position.copy(rubyPos);
+      scene.add(root);
+
+      return { root, bodyPivot, headGroup, legL, legR, armL, armR, eyeL, eyeR, starClip };
+    }
+
+    function showRubyBubble(text, duration = 3.0) {
+      const bubble = document.getElementById('ruby-bubble');
+      bubble.textContent = text;
+      rubyBubbleTimer = duration;
+      bubble.classList.remove('opacity-0');
+    }
+
+    function triggerRubySilly() {
+      AudioEngine.unlock();
+      AudioEngine.playSilly();
+      const actions = ['spin', 'wobble', 'dance', 'roll'];
+      rubySillyAction = actions[Math.floor(Math.random() * actions.length)];
+      rubySillyTimer = 2.6;
+      const line = RUBY_SILLY_LINES[Math.floor(Math.random() * RUBY_SILLY_LINES.length)];
+      showRubyBubble(line, 3.2);
+    }
+
+    // ==========================================
+    // 9. 金幣收集系統
+    // ==========================================
+    function spawnCoins() {
+      coins.forEach(c => scene.remove(c.mesh));
+      coins = [];
+      collectedCoinCount = 0;
+      const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xf4a261, emissiveIntensity: 0.3, metalness: 0.6, roughness: 0.25 });
+
+      const count = 15;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const r = 3.6 + (i % 3) * 3.1;
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 10), coinMat);
+        mesh.rotation.x = Math.PI / 2;
+        mesh.position.set(Math.cos(angle) * r, 0.65, Math.sin(angle) * r);
+        mesh.castShadow = true;
+        scene.add(mesh);
+        coins.push({ mesh, collected: false, baseY: 0.65, phase: i * 0.6 });
+      }
+      updateCoinUI();
+    }
+
+    function updateCoinUI() {
+      document.getElementById('coin-count').textContent = collectedCoinCount;
+      document.getElementById('coin-total').textContent = coins.length;
+    }
+
+    // ==========================================
+    // 10. 自然造景物件
+    // ==========================================
+    function createSceneryMesh(item) {
+      const g = new THREE.Group();
+      if (item.type === 'tree') {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.5, 6), new THREE.MeshStandardMaterial({ color: 0x8b5e3c, flatShading: true }));
+        trunk.position.y = 0.75; trunk.castShadow = true;
+        const foliageColor = [0x5ea352, 0x72b65a, 0x4c9145][Math.abs(item.id.charCodeAt(item.id.length - 1)) % 3];
+        const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), new THREE.MeshStandardMaterial({ color: foliageColor, flatShading: true }));
+        crown1.position.y = 2.1; crown1.castShadow = true;
+        const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), new THREE.MeshStandardMaterial({ color: foliageColor, flatShading: true }));
+        crown2.position.set(0.35, 2.85, 0.2); crown2.castShadow = true;
+        g.add(trunk, crown1, crown2);
+        g.position.set(item.x, 0, item.z);
+      } else if (item.type === 'rock') {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), new THREE.MeshStandardMaterial({ color: 0xa4a9ad, flatShading: true, roughness: 0.9 }));
+        rock.scale.set(1.2, 0.75, 1.0); rock.position.y = 0.32; rock.castShadow = true; rock.receiveShadow = true;
+        g.add(rock); g.position.set(item.x, 0, item.z);
+      } else if (item.type === 'flower') {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0x6ab04c, flatShading: true }));
+        bush.scale.set(1.3, 0.65, 1.1); bush.position.y = 0.2; g.add(bush);
+        const fColors = [0xff8fab, 0xffd166, 0xffffff, 0xc77dff];
+        for (let i = 0; i < 4; i++) {
+          const f = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: fColors[i], flatShading: true }));
+          f.position.set((Math.random() - 0.5) * 0.8, 0.48, (Math.random() - 0.5) * 0.6); g.add(f);
+        }
+        g.position.set(item.x, 0, item.z);
+      } else if (item.type === 'cloud') {
+        const cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.8 });
+        const p1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), cMat);
+        const p2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0, 0), cMat); p2.position.set(1.2, -0.25, 0.2);
+        const p3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), cMat); p3.position.set(-1.15, -0.3, -0.1);
+        g.add(p1, p2, p3);
+        const baseY = 10.5 + (Math.abs(item.x) % 4);
+        g.position.set(item.x, baseY, item.z);
+        g.userData = { baseX: item.x, baseY, speed: 0.25 + (Math.abs(item.z) % 3) * 0.1, phase: Math.random() * Math.PI * 2 };
+      }
+      g.scale.setScalar(item.scale || 1);
+      g.rotation.y = THREE.MathUtils.degToRad(item.rotation || 0);
+      return g;
+    }
+
+    function rebuildAllScenery() {
+      sceneryGroups.forEach(mesh => scene.remove(mesh));
+      sceneryGroups.clear();
+      cloudMeshes = [];
+      state.scenery.forEach(item => {
+        const mesh = createSceneryMesh(item);
+        scene.add(mesh);
+        sceneryGroups.set(item.id, mesh);
+        if (item.type === 'cloud') cloudMeshes.push(mesh);
+      });
+      const el = document.getElementById('scenery-count');
+      if (el) el.textContent = `目前造景物件：${state.scenery.length} 個`;
+    }
+
+    // ==========================================
+    // 11. 相機平滑飛躍 (Fly-to) & 日夜光影
+    // ==========================================
+    function flyToBuilding(id) {
+      const b = state.buildings.find(item => item.id === id);
+      if (!b) return;
+      cameraFlyTarget = {
+        lookAt: new THREE.Vector3(b.x, 1.5, b.z),
+        camPos: new THREE.Vector3(b.x + 6, 8.5, b.z + 10)
+      };
+    }
+
+    function resetCameraOverview() {
+      AudioEngine.unlock();
+      AudioEngine.playClick();
+      cameraFlyTarget = {
+        lookAt: new THREE.Vector3(0, 0.5, -1),
+        camPos: new THREE.Vector3(0, 18, 29)
+      };
+    }
+
+    function applyTimePreset(mode, instant = false) {
+      const p = TIME_PRESETS[mode] || TIME_PRESETS.day;
+      state.timeMode = mode;
+      currentTimeT = p.t;
+      currentNightFactor = p.nightFactor;
+
+      scene.background.set(p.sky);
+      scene.fog.color.set(p.fog);
+      scene.fog.near = p.fogNear;
+      scene.fog.far = p.fogFar;
+      sunLight.color.set(p.sunColor);
+      sunLight.intensity = p.sunIntensity;
+      sunLight.position.set(...p.sunPos);
+      hemiLight.color.set(p.hemiSky);
+      hemiLight.groundColor.set(p.hemiGround);
+      hemiLight.intensity = p.hemiIntensity;
+      if (starsPoints) starsPoints.material.opacity = Math.max(0, (p.nightFactor - 0.35) * 1.4);
+
+      updateEmissiveLights(p.nightFactor);
+      updateTimeButtonsUI();
+      if (!instant) saveState();
+    }
+
+    function updateEmissiveLights(nightFactor) {
+      lampEmissiveMats.forEach(mat => { mat.emissiveIntensity = 0.08 + nightFactor * 1.6; });
+      buildingGroups.forEach(entry => {
+        entry.emissiveMats.forEach(mat => { mat.emissiveIntensity = 0.1 + nightFactor * 1.45; });
+      });
+    }
+
+    function updateAutoTime(dt) {
+      if (!state.autoTime) return;
+      currentTimeT = (currentTimeT + dt * 0.018) % 1;
+      let prev = TIME_PRESETS.night, next = TIME_PRESETS.dawn, alpha = 0;
+      if (currentTimeT < TIME_PRESETS.dawn.t) {
+        alpha = (currentTimeT + (1 - TIME_PRESETS.night.t)) / (TIME_PRESETS.dawn.t + (1 - TIME_PRESETS.night.t));
+      } else if (currentTimeT < TIME_PRESETS.day.t) {
+        prev = TIME_PRESETS.dawn; next = TIME_PRESETS.day; alpha = (currentTimeT - prev.t) / (next.t - prev.t);
+      } else if (currentTimeT < TIME_PRESETS.dusk.t) {
+        prev = TIME_PRESETS.day; next = TIME_PRESETS.dusk; alpha = (currentTimeT - prev.t) / (next.t - prev.t);
+      } else if (currentTimeT < TIME_PRESETS.night.t) {
+        prev = TIME_PRESETS.dusk; next = TIME_PRESETS.night; alpha = (currentTimeT - prev.t) / (next.t - prev.t);
+      } else {
+        prev = TIME_PRESETS.night; next = TIME_PRESETS.dawn; alpha = (currentTimeT - prev.t) / (1 - prev.t + next.t);
+      }
+      scene.background.copy(new THREE.Color(prev.sky).lerp(new THREE.Color(next.sky), alpha));
+      scene.fog.color.copy(new THREE.Color(prev.fog).lerp(new THREE.Color(next.fog), alpha));
+      sunLight.color.copy(new THREE.Color(prev.sunColor).lerp(new THREE.Color(next.sunColor), alpha));
+      sunLight.intensity = THREE.MathUtils.lerp(prev.sunIntensity, next.sunIntensity, alpha);
+      hemiLight.intensity = THREE.MathUtils.lerp(prev.hemiIntensity, next.hemiIntensity, alpha);
+      currentNightFactor = THREE.MathUtils.lerp(prev.nightFactor, next.nightFactor, alpha);
+      if (starsPoints) starsPoints.material.opacity = Math.max(0, (currentNightFactor - 0.35) * 1.4);
+      updateEmissiveLights(currentNightFactor);
+    }
+
+    // ==========================================
+    // 12. 編輯模式、UI 更新與匯出
+    // ==========================================
+    function setEditMode(enabled) {
+      if (IS_STANDALONE_VIEWER) return;
+      AudioEngine.unlock();
+      AudioEngine.playClick();
+      isEditMode = enabled;
+      const panel = document.getElementById('editor-panel');
+      const banner = document.getElementById('edit-banner');
+      const btn = document.getElementById('btn-toggle-mode');
+
+      if (isEditMode) {
+        panel.classList.remove('translate-y-full', 'sm:translate-x-[120%]');
+        panel.classList.add('translate-y-0', 'sm:translate-x-0');
+        banner.classList.remove('opacity-0', '-translate-y-2');
+        document.getElementById('mode-text').textContent = '回到訪客模式';
+        document.getElementById('mode-icon').textContent = '🛠️';
+        btn.classList.replace('bg-meadow', 'bg-wood');
+        btn.classList.replace('hover:bg-meadowDark', 'hover:bg-woodDark');
+        if (!selectedBuildingId && state.buildings.length > 0) selectBuilding(state.buildings[0].id, false);
+      } else {
+        panel.classList.add('translate-y-full', 'sm:translate-x-[120%]');
+        panel.classList.remove('translate-y-0', 'sm:translate-x-0');
+        banner.classList.add('opacity-0', '-translate-y-2');
+        document.getElementById('mode-text').textContent = '切換編輯模式';
+        document.getElementById('mode-icon').textContent = '👀';
+        btn.classList.replace('bg-wood', 'bg-meadow');
+        btn.classList.replace('hover:bg-woodDark', 'hover:bg-meadowDark');
+        document.querySelectorAll('.building-label').forEach(el => el.classList.remove('selected'));
+      }
+    }
+
+    function selectBuilding(id, doFly = true) {
+      selectedBuildingId = id;
+      document.querySelectorAll('.building-label').forEach(el => {
+        el.classList.toggle('selected', isEditMode && el.dataset.id === id);
+      });
+      renderBuildingListUI();
+      populateEditorForm();
+      if (doFly) flyToBuilding(id);
+    }
+
+    function renderBuildingListUI() {
+      const list = document.getElementById('building-list');
+      list.innerHTML = '';
+      state.buildings.forEach(b => {
+        const icon = b.icon || (SHAPE_META[b.shape]?.icon || '🏠');
+        const label = SHAPE_META[b.shape]?.label || '建築';
+        const btn = document.createElement('button');
+        btn.className = `w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between transition-all ${
+          b.id === selectedBuildingId ? 'bg-meadow text-white shadow-sm' : 'bg-white/70 text-woodDark hover:bg-white'
+        }`;
+        btn.innerHTML = `<span class="flex items-center gap-2 truncate"><span>${escapeHtml(icon)}</span><span class="truncate">${escapeHtml(b.name)}</span></span><span class="text-[10px] opacity-75 shrink-0">${label}</span>`;
+        btn.addEventListener('click', () => { AudioEngine.playClick(); selectBuilding(b.id, true); });
+        list.appendChild(btn);
+      });
+    }
+
+    function populateEditorForm() {
+      const sec = document.getElementById('building-editor-section');
+      const data = state.buildings.find(b => b.id === selectedBuildingId);
+      if (!data) { sec.classList.add('opacity-50', 'pointer-events-none'); return; }
+      sec.classList.remove('opacity-50', 'pointer-events-none');
+      document.getElementById('edit-name').value = data.name;
+      document.getElementById('edit-icon').value = data.icon || (SHAPE_META[data.shape]?.icon || '🏠');
+      document.getElementById('edit-desc').value = data.desc;
+      document.getElementById('edit-url').value = data.url || '';
+      document.getElementById('edit-shape').value = data.shape;
+      document.getElementById('edit-color').value = data.color || '#E07A5F';
+      document.getElementById('edit-color-hex').textContent = (data.color || '#E07A5F').toUpperCase();
+      document.getElementById('edit-x').value = data.x;
+      document.getElementById('edit-x-num').value = data.x;
+      document.getElementById('edit-z').value = data.z;
+      document.getElementById('edit-z-num').value = data.z;
+      document.getElementById('edit-scale').value = data.scale;
+      document.getElementById('edit-scale-val').textContent = `${Number(data.scale).toFixed(2)}x`;
+      document.getElementById('edit-rot').value = data.rotation;
+      document.getElementById('edit-rot-val').textContent = `${data.rotation}°`;
+    }
+
+    function handleBuildingClick(id) {
+      const data = state.buildings.find(b => b.id === id);
+      if (!data) return;
+      if (isEditMode) { selectBuilding(id, false); return; }
+
+      const url = (data.url || '').trim();
+      const icon = data.icon || (SHAPE_META[data.shape]?.icon || '🏡');
+      if (!url || url === '#') {
+        showModal({
+          icon, title: data.name,
+          message: `${data.desc}\n\n（尚未設定連結網址，可切換「編輯模式」填入 URL喔！）`,
+          buttons: [{ label: '我知道了', primary: true }]
+        });
+      } else {
+        showModal({
+          icon, title: `前往「${data.name}」？`,
+          message: `${data.desc}\n\n即將開啟連結：${url}`,
+          buttons: [
+            { label: '先留在部落', primary: false },
+            { label: '前往網頁 →', primary: true, onClick: () => window.open(url, '_blank', 'noopener,noreferrer') }
+          ]
+        });
+      }
+    }
+
+    function updateTimeButtonsUI() {
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        const active = btn.dataset.time === state.timeMode && !state.autoTime;
+        btn.className = `time-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${active ? 'bg-white text-meadowDark shadow-sm' : 'text-woodDark hover:bg-white/60'}`;
+      });
+      const dot = document.getElementById('auto-time-dot');
+      if (state.autoTime) { dot.classList.remove('bg-gray-400'); dot.classList.add('bg-meadow', 'animate-pulse'); }
+      else { dot.classList.add('bg-gray-400'); dot.classList.remove('bg-meadow', 'animate-pulse'); }
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `牧場物語部落設定_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
+      showToast('已匯出 JSON 設定檔！');
+    }
+
+    function importJSONFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.buildings)) throw new Error('格式不符');
+          state = {
+            buildings: parsed.buildings,
+            scenery: Array.isArray(parsed.scenery) ? parsed.scenery : createDefaultScenery(),
+            timeMode: TIME_PRESETS[parsed.timeMode] ? parsed.timeMode : 'day',
+            autoTime: Boolean(parsed.autoTime)
+          };
+          saveState(); rebuildAllBuildings(); rebuildAllScenery(); applyTimePreset(state.timeMode, true);
+          showToast('匯入 JSON 設定檔成功！');
+        } catch (err) { showToast('匯入失敗：' + err.message); }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportStandaloneHTML() {
+      let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const serialized = JSON.stringify(state).replace(/</g, '\\u003c');
+      html = html.replace(/const EMBEDDED_CONFIG = .*?\/\*__EMBEDDED_CONFIG__\*\//, `const EMBEDDED_CONFIG = ${serialized}; /*__EMBEDDED_CONFIG__*/`);
+      html = html.replace(/const IS_STANDALONE_VIEWER = .*?\/\*__IS_STANDALONE_VIEWER__\*\//, `const IS_STANDALONE_VIEWER = true; /*__IS_STANDALONE_VIEWER__*/`);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = '牧場物語鄉村部落_Ruby發布版.html'; a.click(); URL.revokeObjectURL(url);
+      showToast('已匯出獨立瀏覽網頁 (.html)！');
+    }
+
+    function showModal({ icon = '🏡', title = '提示', message = '', buttons = [] }) {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      document.getElementById('modal-icon').textContent = icon;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').innerHTML = escapeHtml(message).replace(/\n/g, '<br>');
+      const wrap = document.getElementById('modal-buttons'); wrap.innerHTML = '';
+      buttons.forEach(b => {
+        const el = document.createElement('button');
+        el.className = b.primary
+          ? 'px-4 py-2 rounded-xl bg-meadow hover:bg-meadowDark text-white text-xs font-bold shadow-sm'
+          : 'px-4 py-2 rounded-xl bg-cream hover:bg-white text-woodDark border border-wood/20 text-xs font-bold';
+        el.textContent = b.label;
+        el.addEventListener('click', () => { closeModal(); if (b.onClick) b.onClick(); });
+        wrap.appendChild(el);
+      });
+      overlay.classList.remove('opacity-0', 'pointer-events-none');
+      box.classList.remove('scale-95'); box.classList.add('scale-100');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('opacity-0', 'pointer-events-none');
+      const box = document.getElementById('modal-box'); box.classList.add('scale-95'); box.classList.remove('scale-100');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2'); toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.add('opacity-0', '-translate-y-2'); toast.classList.remove('opacity-100', 'translate-y-0'); }, 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ==========================================
+    // 13. 事件綁定 (含 3D 拖曳、Ruby 鍵盤與搖桿)
+    // ==========================================
+    function bindEvents() {
+      // 首次互動自動解鎖音效
+      window.addEventListener('pointerdown', () => AudioEngine.unlock(), { once: true });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      document.getElementById('btn-toggle-mode').addEventListener('click', () => setEditMode(!isEditMode));
+      document.getElementById('btn-close-editor').addEventListener('click', () => setEditMode(false));
+      document.getElementById('btn-reset-camera').addEventListener('click', resetCameraOverview);
+
+      document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+        AudioEngine.unlock();
+        AudioEngine.setMuted(!AudioEngine.muted);
+      });
+
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.addEventListener('click', () => { AudioEngine.playClick(); state.autoTime = false; applyTimePreset(btn.dataset.time); });
+      });
+      document.getElementById('btn-auto-time').addEventListener('click', () => {
+        state.autoTime = !state.autoTime; updateTimeButtonsUI(); saveState();
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+      document.getElementById('btn-export-html').addEventListener('click', exportStandaloneHTML);
+      document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('json-file-input').click());
+      document.getElementById('json-file-input').addEventListener('change', (e) => { if (e.target.files[0]) importJSONFile(e.target.files[0]); e.target.value = ''; });
+
+      document.getElementById('btn-import-gltf').addEventListener('click', () => document.getElementById('gltf-file-input').click());
+      document.getElementById('gltf-file-input').addEventListener('change', (e) => { if (e.target.files[0]) handleGLTFUpload(e.target.files[0]); e.target.value = ''; });
+
+      document.getElementById('btn-add-building').addEventListener('click', () => {
+        const newId = 'b_' + Date.now();
+        const newB = {
+          id: newId, name: `新部落 ${state.buildings.length + 1}`, icon: '🏡',
+          desc: '新建立的鄉村部落區域，可自由拖曳與設定連結。', url: '',
+          shape: 'cottage', color: '#E76F51',
+          x: Number(((Math.random() - 0.5) * 12).toFixed(1)),
+          z: Number(((Math.random() - 0.5) * 12).toFixed(1)),
+          scale: 1.0, rotation: 0
+        };
+        state.buildings.push(newB); selectedBuildingId = newId;
+        saveState(); rebuildAllBuildings(); populateEditorForm(); flyToBuilding(newId); AudioEngine.playPlace();
+      });
+
+      document.getElementById('btn-delete-building').addEventListener('click', () => {
+        if (!selectedBuildingId) return;
+        const target = state.buildings.find(b => b.id === selectedBuildingId);
+        if (!target) return;
+        showModal({
+          icon: '🗑️', title: `刪除「${target.name}」？`, message: '刪除後將無法復原這個區域。',
+          buttons: [
+            { label: '取消', primary: false },
+            { label: '確認刪除', primary: true, onClick: () => {
+              state.buildings = state.buildings.filter(b => b.id !== target.id);
+              selectedBuildingId = state.buildings[0]?.id || null;
+              saveState(); rebuildAllBuildings(); populateEditorForm();
+            }}
+          ]
+        });
+      });
+
+      const bindField = (id, prop, rebuild = false, tr = v => v) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          const b = state.buildings.find(item => item.id === selectedBuildingId);
+          if (!b) return;
+          b[prop] = tr(e.target.value);
+          if (prop === 'color') document.getElementById('edit-color-hex').textContent = b.color.toUpperCase();
+          if (prop === 'x') { document.getElementById('edit-x').value = b.x; document.getElementById('edit-x-num').value = b.x; }
+          if (prop === 'z') { document.getElementById('edit-z').value = b.z; document.getElementById('edit-z-num').value = b.z; }
+          if (prop === 'scale') document.getElementById('edit-scale-val').textContent = `${Number(b.scale).toFixed(2)}x`;
+          if (prop === 'rotation') document.getElementById('edit-rot-val').textContent = `${b.rotation}°`;
+          saveState();
+          if (rebuild) rebuildAllBuildings(); else updateSingleBuildingTransform(b.id);
+        });
+      };
+      bindField('edit-name', 'name', true);
+      bindField('edit-icon', 'icon', true);
+      bindField('edit-desc', 'desc', false);
+      bindField('edit-url', 'url', false);
+      bindField('edit-shape', 'shape', true);
+      bindField('edit-color', 'color', true);
+      bindField('edit-x', 'x', false, parseFloat);
+      bindField('edit-x-num', 'x', false, v => Math.max(-16, Math.min(16, parseFloat(v) || 0)));
+      bindField('edit-z', 'z', false, parseFloat);
+      bindField('edit-z-num', 'z', false, v => Math.max(-16, Math.min(16, parseFloat(v) || 0)));
+      bindField('edit-scale', 'scale', false, parseFloat);
+      bindField('edit-rot', 'rotation', false, parseInt);
+
+      document.querySelectorAll('.scenery-add-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.scenery;
+          const a = Math.random() * Math.PI * 2;
+          const r = type === 'cloud' ? (6 + Math.random() * 10) : (4.5 + Math.random() * 10.5);
+          state.scenery.push({ id: `s_${type}_${Date.now()}`, type, x: Number((Math.cos(a) * r).toFixed(1)), z: Number((Math.sin(a) * r).toFixed(1)), scale: Number((0.85 + Math.random() * 0.45).toFixed(2)), rotation: Math.floor(Math.random() * 360) });
+          saveState(); rebuildAllScenery(); AudioEngine.playPlace();
+        });
+      });
+      document.getElementById('btn-remove-scenery').addEventListener('click', () => { state.scenery.pop(); saveState(); rebuildAllScenery(); });
+      document.getElementById('btn-reset-scenery').addEventListener('click', () => { state.scenery = createDefaultScenery(); saveState(); rebuildAllScenery(); });
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        showModal({
+          icon: '⚠️', title: '還原預設部落？', message: '將清除目前自訂修改並恢復預設五個部落。',
+          buttons: [
+            { label: '取消', primary: false },
+            { label: '確認還原', primary: true, onClick: () => {
+              state = { buildings: structuredClone(DEFAULT_BUILDINGS), scenery: createDefaultScenery(), timeMode: 'day', autoTime: false };
+              saveState(); rebuildAllBuildings(); rebuildAllScenery(); applyTimePreset('day', true); spawnCoins();
+            }}
+          ]
+        });
+      });
+
+      // Ruby 觸控搖桿與動作
+      document.getElementById('btn-toggle-pad').addEventListener('click', () => {
+        const body = document.getElementById('ruby-pad-body');
+        body.classList.toggle('hidden');
+        document.getElementById('btn-toggle-pad').textContent = body.classList.contains('hidden') ? '🎮 展開 Ruby 搖桿' : '🎮 收合 Ruby 搖桿';
+      });
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const on = (e) => { e.preventDefault(); padDirs[dir] = true; rubyIdleTimer = 0; rubySillyAction = null; };
+        const off = () => { padDirs[dir] = false; };
+        btn.addEventListener('pointerdown', on);
+        btn.addEventListener('pointerup', off);
+        btn.addEventListener('pointerleave', off);
+      });
+      document.getElementById('btn-ruby-jump').addEventListener('click', () => {
+        AudioEngine.unlock();
+        if (rubyGrounded) { rubyVelY = 7.5; rubyGrounded = false; AudioEngine.playJump(); }
+      });
+      document.getElementById('btn-ruby-silly').addEventListener('click', triggerRubySilly);
+      document.getElementById('btn-ruby-coins').addEventListener('click', () => { spawnCoins(); showToast('已重新灑落閃亮金幣！'); });
+
+      // 鍵盤操作 Ruby
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') keys.up = true;
+        if (k === 's' || k === 'arrowdown') keys.down = true;
+        if (k === 'a' || k === 'arrowleft') keys.left = true;
+        if (k === 'd' || k === 'arrowright') keys.right = true;
+        if (k === 'shift') keys.shift = true;
+        if (k === ' ') {
+          e.preventDefault();
+          if (rubyGrounded) { rubyVelY = 7.5; rubyGrounded = false; AudioEngine.playJump(); }
+        }
+        if (k === 'e' && nearBuildingId) {
+          handleBuildingClick(nearBuildingId);
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') keys.up = false;
+        if (k === 's' || k === 'arrowdown') keys.down = false;
+        if (k === 'a' || k === 'arrowleft') keys.left = false;
+        if (k === 'd' || k === 'arrowright') keys.right = false;
+        if (k === 'shift') keys.shift = false;
+      });
+
+      // 3D 畫布 Pointer：Hover、Click、DoubleClick Fly-to 與編輯模式拖曳移動
+      const dom = renderer.domElement;
+      const hitTestBuildings = (clientX, clientY) => {
+        pointer.x = (clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const allGroups = Array.from(buildingGroups.values()).map(v => v.group);
+        const hits = raycaster.intersectObjects(allGroups, true);
+        return hits.length > 0 ? hits[0].object.userData.buildingId : null;
+      };
+
+      dom.addEventListener('pointerdown', (e) => {
+        pointerDownPos.x = e.clientX; pointerDownPos.y = e.clientY;
+        if (isEditMode) {
+          const hitId = hitTestBuildings(e.clientX, e.clientY);
+          if (hitId) {
+            isDraggingBuilding = true;
+            draggedBuildingId = hitId;
+            controls.enabled = false;
+            cameraFlyTarget = null;
+            selectBuilding(hitId, false);
+            const intersectPt = new THREE.Vector3();
+            raycaster.ray.intersectPlane(dragPlane, intersectPt);
+            const b = state.buildings.find(item => item.id === hitId);
+            if (b) dragOffset.set(b.x - intersectPt.x, 0, b.z - intersectPt.z);
+          }
+        }
+      });
+
+      dom.addEventListener('pointermove', (e) => {
+        if (isDraggingBuilding && draggedBuildingId) {
+          pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const intersectPt = new THREE.Vector3();
+          if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+            const b = state.buildings.find(item => item.id === draggedBuildingId);
+            if (b) {
+              b.x = Math.max(-15.5, Math.min(15.5, Number((intersectPt.x + dragOffset.x).toFixed(1))));
+              b.z = Math.max(-15.5, Math.min(15.5, Number((intersectPt.z + dragOffset.z).toFixed(1))));
+              updateSingleBuildingTransform(b.id);
+              populateEditorForm();
+            }
+          }
+          return;
+        }
+
+        const newHoverId = hitTestBuildings(e.clientX, e.clientY);
+        if (newHoverId !== hoveredBuildingId) {
+          hoveredBuildingId = newHoverId;
+          dom.style.cursor = hoveredBuildingId ? (isEditMode ? 'grab' : 'pointer') : 'default';
+          updateHoverCard();
+        }
+      });
+
+      dom.addEventListener('pointerup', (e) => {
+        if (isDraggingBuilding) {
+          isDraggingBuilding = false;
+          draggedBuildingId = null;
+          controls.enabled = true;
+          saveState();
+          AudioEngine.playPlace();
+          return;
+        }
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist > 6) return;
+        if (hoveredBuildingId) handleBuildingClick(hoveredBuildingId);
+      });
+
+      dom.addEventListener('dblclick', (e) => {
+        const hitId = hitTestBuildings(e.clientX, e.clientY);
+        if (hitId) { AudioEngine.playClick(); flyToBuilding(hitId); }
+      });
+
+      document.getElementById('modal-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-overlay') closeModal();
+      });
+    }
+
+    function updateHoverCard() {
+      const card = document.getElementById('hover-card');
+      const targetId = hoveredBuildingId || nearBuildingId;
+      if (!targetId) { card.classList.add('opacity-0', 'translate-y-3'); return; }
+      const data = state.buildings.find(b => b.id === targetId);
+      if (!data) return;
+      document.getElementById('hover-icon').textContent = data.icon || (SHAPE_META[data.shape]?.icon || '🏠');
+      document.getElementById('hover-title').textContent = data.name;
+      document.getElementById('hover-desc').textContent = data.desc;
+      document.getElementById('hover-hint').textContent = isEditMode ? '按住拖曳移動／雙擊拉近聚焦 🖐️' : '點擊或按 E 開啟網頁連結 →';
+      card.classList.remove('opacity-0', 'translate-y-3');
+    }
+
+    // ==========================================
+    // 14. 主動畫迴圈
+    // ==========================================
+    const clock = new THREE.Clock();
+    const tempVec = new THREE.Vector3();
+
+    function updateRuby(dt, elapsed) {
+      if (!ruby) return;
+      const moveX = (keys.right || padDirs.right ? 1 : 0) - (keys.left || padDirs.left ? 1 : 0);
+      const moveZ = (keys.down || padDirs.down ? 1 : 0) - (keys.up || padDirs.up ? 1 : 0);
+      const isMoving = moveX !== 0 || moveZ !== 0;
+
+      if (isMoving) {
+        rubyIdleTimer = 0;
+        rubySillyAction = null;
+        const speed = keys.shift ? 7.8 : 4.8;
+        const len = Math.hypot(moveX, moveZ);
+        rubyPos.x += (moveX / len) * speed * dt;
+        rubyPos.z += (moveZ / len) * speed * dt;
+        // 限制在島嶼草地範圍內
+        const dist = Math.hypot(rubyPos.x, rubyPos.z);
+        if (dist > 15.6) {
+          rubyPos.x = (rubyPos.x / dist) * 15.6;
+          rubyPos.z = (rubyPos.z / dist) * 15.6;
+        }
+        rubyHeading = Math.atan2(moveX, moveZ);
+
+        // 走路／跑步擺動動畫
+        const swing = Math.sin(elapsed * (keys.shift ? 18 : 11)) * 0.55;
+        ruby.legL.rotation.x = swing;
+        ruby.legR.rotation.x = -swing;
+        ruby.armL.rotation.x = -swing * 0.8;
+        ruby.armR.rotation.x = swing * 0.8;
+        ruby.bodyPivot.position.y = Math.abs(Math.sin(elapsed * (keys.shift ? 18 : 11))) * 0.08;
+      } else {
+        ruby.legL.rotation.x *= 0.8;
+        ruby.legR.rotation.x *= 0.8;
+        ruby.armL.rotation.x *= 0.8;
+        ruby.armR.rotation.x *= 0.8;
+        ruby.bodyPivot.position.y *= 0.8;
+        rubyIdleTimer += dt;
+        if (rubyIdleTimer > 8.5 && !rubySillyAction) {
+          rubyIdleTimer = 0;
+          triggerRubySilly();
+        }
+      }
+
+      // 跳躍重力
+      if (!rubyGrounded) {
+        rubyVelY -= 20 * dt;
+        rubyPos.y += rubyVelY * dt;
+        if (rubyPos.y <= 0) {
+          rubyPos.y = 0;
+          rubyVelY = 0;
+          rubyGrounded = true;
+        }
+      }
+
+      // 耍寶動作演繹
+      ruby.bodyPivot.rotation.set(0, 0, 0);
+      if (rubySillyAction) {
+        rubySillyTimer -= dt;
+        if (rubySillyAction === 'spin') ruby.bodyPivot.rotation.y = elapsed * 10;
+        else if (rubySillyAction === 'wobble') ruby.bodyPivot.rotation.z = Math.sin(elapsed * 8) * 0.25;
+        else if (rubySillyAction === 'dance') {
+          ruby.bodyPivot.position.y = Math.abs(Math.sin(elapsed * 12)) * 0.35;
+          ruby.armL.rotation.z = Math.sin(elapsed * 12) * 0.9 - 1.2;
+          ruby.armR.rotation.z = -Math.sin(elapsed * 12) * 0.9 + 1.2;
+        } else if (rubySillyAction === 'roll') {
+          ruby.bodyPivot.rotation.x = Math.sin(elapsed * 5) * 0.35;
+          ruby.bodyPivot.position.y = Math.abs(Math.cos(elapsed * 5)) * 0.15;
+        }
+        if (rubySillyTimer <= 0) {
+          rubySillyAction = null;
+          ruby.armL.rotation.z = 0;
+          ruby.armR.rotation.z = 0;
+        }
+      } else {
+        ruby.armL.rotation.z = 0;
+        ruby.armR.rotation.z = 0;
+      }
+
+      // 眨眼動畫
+      const blink = Math.sin(elapsed * 1.4) > 0.98;
+      ruby.eyeL.scale.y = blink ? 0.12 : 1.2;
+      ruby.eyeR.scale.y = blink ? 0.12 : 1.2;
+
+      ruby.root.position.copy(rubyPos);
+      ruby.root.rotation.y = rubyHeading;
+
+      // 金幣收集偵測
+      coins.forEach(c => {
+        if (c.collected) return;
+        c.mesh.rotation.z += dt * 2.5;
+        c.mesh.position.y = c.baseY + Math.sin(elapsed * 3 + c.phase) * 0.12;
+        if (rubyPos.distanceTo(c.mesh.position) < 1.35) {
+          c.collected = true;
+          c.mesh.visible = false;
+          collectedCoinCount++;
+          updateCoinUI();
+          AudioEngine.playCoin();
+          if (collectedCoinCount === coins.length) {
+            showRubyBubble('耶！收集完所有金幣啦！！', 3.5);
+          }
+        }
+      });
+
+      // 靠近建築互動提示
+      let foundNear = null;
+      state.buildings.forEach(b => {
+        if (Math.hypot(rubyPos.x - b.x, rubyPos.z - b.z) < 3.6) foundNear = b.id;
+      });
+      if (foundNear !== nearBuildingId) {
+        nearBuildingId = foundNear;
+        updateHoverCard();
+      }
+
+      // 更新 Ruby 對話氣泡投影座標
+      const bubble = document.getElementById('ruby-bubble');
+      if (rubyBubbleTimer > 0) {
+        rubyBubbleTimer -= dt;
+        tempVec.set(rubyPos.x, rubyPos.y + 2.35, rubyPos.z).project(camera);
+        if (tempVec.z <= 1) {
+          bubble.style.left = `${(tempVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+          bubble.style.top = `${(-tempVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+          bubble.classList.remove('opacity-0');
+        }
+        if (rubyBubbleTimer <= 0) bubble.classList.add('opacity-0');
+      }
+    }
+
+    function updateLabelsPosition() {
+      document.querySelectorAll('.building-label').forEach(label => {
+        const entry = buildingGroups.get(label.dataset.id);
+        if (!entry) return;
+        tempVec.set(entry.group.position.x, 4.8 * (entry.data.scale || 1), entry.group.position.z).project(camera);
+        if (tempVec.z > 1) { label.style.opacity = '0'; label.style.pointerEvents = 'none'; return; }
+        label.style.left = `${(tempVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+        label.style.top = `${(-tempVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+        label.style.opacity = '1';
+        label.style.pointerEvents = 'auto';
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // 相機平滑飛躍 (Fly-to)
+      if (cameraFlyTarget) {
+        camera.position.lerp(cameraFlyTarget.camPos, 0.07);
+        controls.target.lerp(cameraFlyTarget.lookAt, 0.07);
+        if (camera.position.distanceTo(cameraFlyTarget.camPos) < 0.08) cameraFlyTarget = null;
+      }
+
+      controls.update();
+      updateAutoTime(dt);
+      updateRuby(dt, elapsed);
+
+      // 建築細部動畫
+      buildingGroups.forEach((entry, id) => {
+        if (entry.windmillBlades) entry.windmillBlades.rotation.z -= dt * 0.85;
+        if (entry.crystal) { entry.crystal.position.y = 4.2 + Math.sin(elapsed * 2.2) * 0.2; entry.crystal.rotation.y += dt * 1.1; }
+        const baseScale = entry.data.scale || 1;
+        const targetScale = (id === hoveredBuildingId && !isDraggingBuilding) ? baseScale * 1.05 : baseScale;
+        entry.group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.14);
+      });
+
+      // 7 種可愛動物巡走動畫
+      animals.forEach(a => {
+        a.angle += a.speed * a.dir * dt;
+        const x = Math.cos(a.angle) * a.radius;
+        const z = Math.sin(a.angle) * a.radius;
+        const hop = (a.type === 'rabbit' || a.type === 'chick') ? Math.abs(Math.sin(elapsed * 6 + a.hopPhase)) * 0.35 : Math.abs(Math.sin(elapsed * 4 + a.hopPhase)) * 0.08;
+        a.mesh.position.set(x, hop, z);
+        a.mesh.lookAt(Math.cos(a.angle + 0.1 * a.dir) * a.radius, hop, Math.sin(a.angle + 0.1 * a.dir) * a.radius);
+      });
+
+      // 雲朵飄浮
+      cloudMeshes.forEach(c => {
+        c.position.x = c.userData.baseX + Math.sin(elapsed * c.userData.speed + c.userData.phase) * 2.2;
+        c.position.y = c.userData.baseY + Math.cos(elapsed * 0.4 + c.userData.phase) * 0.3;
+      });
+
+      updateLabelsPosition();
+      renderer.render(scene, camera);
+    }
+
+    // 啟動程式
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initScene();
+      rebuildAllBuildings();
+      rebuildAllScenery();
+      initAnimals();
+      spawnCoins();
+      ruby = createRuby();
+
+      if (IS_STANDALONE_VIEWER) {
+        document.getElementById('btn-toggle-mode').classList.add('hidden');
+        document.getElementById('admin-toolbar-actions').classList.add('hidden');
+      }
+
+      bindEvents();
+      animate();
+      setTimeout(() => showRubyBubble('歡迎來到牧場部落～按 WASD 陪我玩吧！', 4.0), 800);
+    });
+  </script>
+</body>
+</html>
