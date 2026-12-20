@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>復古像素俄羅斯方塊</title>
+  <style>
+    /* =========================================
+       全域配色與基礎排版設定
+       ========================================= */
+    :root {
+      --bg-page: #0F172A;
+      --bg-board: #0B1120;
+      --bg-card: #111827;
+      --border-color: #1E293B;
+      --text-main: #F8FAFC;
+      --text-sub: #94A3B8;
+      --accent: #00F0F0;
+      --btn-bg: #1E293B;
+      --btn-hover: #334155;
+      --danger: #F00000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: "Courier New", Courier, "Microsoft JhengHei", "PingFang TC", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* =========================================
+       頂部導覽列
+       ========================================= */
+    header {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: bold;
+      padding: 6px 12px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      transition: background-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .home-link:hover {
+      background-color: var(--btn-hover);
+    }
+
+    .game-title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: var(--text-main);
+      text-align: center;
+      text-shadow: 2px 2px 0 #000000;
+    }
+
+    .sound-btn {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .sound-btn:hover {
+      background-color: var(--btn-hover);
+    }
+
+    /* =========================================
+       主遊戲排版（桌機左右、手機自適應）
+       ========================================= */
+    main {
+      width: 100%;
+      max-width: 720px;
+      padding: 14px 12px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .game-layout {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 14px;
+      width: 100%;
+    }
+
+    /* 主遊戲畫布外框 */
+    .board-wrapper {
+      position: relative;
+      background-color: var(--bg-board);
+      border: 2px solid var(--border-color);
+      padding: 2px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+    }
+
+    #boardCanvas {
+      display: block;
+      background-color: var(--bg-board);
+      image-rendering: pixelated;
+    }
+
+    /* 暫停遮罩 */
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(11, 17, 32, 0.82);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 5;
+    }
+
+    .pause-overlay.active {
+      display: flex;
+    }
+
+    .pause-overlay h2 {
+      font-size: 1.5rem;
+      letter-spacing: 3px;
+      color: var(--text-main);
+    }
+
+    /* 右側資訊欄 */
+    .sidebar {
+      width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .info-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-label {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .card-value {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-value.timer-urgent {
+      color: #F87171;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .preview-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .preview-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-box canvas {
+      display: block;
+      background-color: var(--bg-board);
+      border: 1px solid var(--border-color);
+      image-rendering: pixelated;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* 模式開關設定區 */
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      gap: 6px;
+    }
+
+    .option-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .layer-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+
+    .layer-btn {
+      background-color: var(--bg-board);
+      color: var(--text-sub);
+      border: none;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .layer-btn.active {
+      background-color: var(--accent);
+      color: #0B1120;
+    }
+
+    .layer-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 功能按鈕群 */
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 8px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      font-family: inherit;
+      letter-spacing: 1px;
+      color: var(--text-main);
+      background-color: var(--btn-bg);
+      border: 1px solid #334155;
+      border-bottom-width: 3px;
+      cursor: pointer;
+      transition: transform 0.05s, background-color 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--btn-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+      border-bottom-width: 1px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: #0284C7;
+      border-color: #38BDF8;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #0369A1;
+    }
+
+    /* 操作說明（桌機顯示） */
+    .controls-hint {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .controls-hint kbd {
+      background-color: var(--bg-board);
+      border: 1px solid var(--border-color);
+      padding: 1px 4px;
+      color: var(--text-main);
+      font-size: 0.68rem;
+    }
+
+    /* =========================================
+       手機觸控按鈕區（至少 44x44px）
+       ========================================= */
+    .touch-controls {
+      width: 100%;
+      max-width: 420px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .touch-btn {
+      min-height: 50px;
+      min-width: 44px;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-bottom: 3px solid #334155;
+      font-size: 0.85rem;
+      font-weight: bold;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-radius: 4px;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .touch-btn span.sub {
+      font-size: 0.65rem;
+      color: var(--text-sub);
+    }
+
+    .touch-btn:active,
+    .touch-btn.is-pressed {
+      background-color: var(--btn-hover);
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+
+    /* =========================================
+       Game Over 結算彈窗
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-card h2 {
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+      color: var(--text-main);
+    }
+
+    .modal-stats {
+      background-color: var(--bg-board);
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .modal-stats .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-sub);
+    }
+
+    .modal-stats .stat-val {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    .new-record-badge {
+      display: none;
+      color: #F0F000;
+      font-size: 0.85rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .new-record-badge.show {
+      display: block;
+    }
+
+    /* =========================================
+       手機直式響應式調整
+       ========================================= */
+    @media (max-width: 560px) {
+      header {
+        padding: 8px 10px;
+      }
+      .game-title {
+        font-size: 0.95rem;
+        letter-spacing: 1px;
+      }
+      .home-link, .sound-btn {
+        font-size: 0.78rem;
+        padding: 5px 8px;
+      }
+      main {
+        padding: 10px 8px 16px;
+        gap: 10px;
+      }
+      .game-layout {
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .sidebar {
+        width: 132px;
+        gap: 6px;
+      }
+      .info-card {
+        padding: 6px 8px;
+        gap: 2px;
+      }
+      .card-label {
+        font-size: 0.62rem;
+      }
+      .card-value {
+        font-size: 1rem;
+      }
+      .preview-box {
+        padding: 4px;
+      }
+      .option-row {
+        font-size: 0.7rem;
+        flex-wrap: wrap;
+      }
+      .btn {
+        padding: 7px 6px;
+        font-size: 0.78rem;
+      }
+      .controls-hint {
+        display: none;
+      }
+      .touch-controls {
+        gap: 5px;
+      }
+      .touch-btn {
+        min-height: 48px;
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header>
+    <a href="../index.html" class="home-link">← 返回首頁</a>
+    <h1 class="game-title">方塊疊疊疊</h1>
+    <button id="muteBtn" class="sound-btn" type="button">🔊 音效開</button>
+  </header>
+
+  <main>
+    <div class="game-layout">
+      <!-- 左側 10×20 遊戲畫布區 -->
+      <div class="board-wrapper">
+        <canvas id="boardCanvas" width="300" height="600"></canvas>
+        <div id="pauseOverlay" class="pause-overlay">
+          <h2>暫停中</h2>
+          <button id="resumeOverlayBtn" class="btn btn-primary" style="width:auto; padding: 8px 20px;">繼續遊戲</button>
+        </div>
+      </div>
+
+      <!-- 右側資訊欄 -->
+      <aside class="sidebar">
+        <!-- 下 3 個方塊（Next Queue）/ 暫存方塊（Hold） -->
+        <div class="preview-row">
+          <div class="preview-box">
+            <span class="card-label">Next</span>
+            <canvas id="nextCanvas" width="76" height="144"></canvas>
+          </div>
+          <div class="preview-box">
+            <span class="card-label">Hold</span>
+            <canvas id="holdCanvas" width="76" height="54"></canvas>
+          </div>
+        </div>
+
+        <!-- 分數與最高分 -->
+        <div class="info-card">
+          <span class="card-label">分數 Score</span>
+          <span id="scoreVal" class="card-value">0</span>
+          <span class="card-label" style="margin-top:4px;">最高分 Best</span>
+          <span id="highScoreVal" class="card-value" style="color:#F0F000; font-size:1.05rem;">0</span>
+        </div>
+
+        <!-- 等級與已消除行數 -->
+        <div class="info-card">
+          <div class="stats-grid">
+            <div>
+              <span class="card-label">等級 Level</span>
+              <div id="levelVal" class="card-value">1</div>
+            </div>
+            <div>
+              <span class="card-label">行數 Lines</span>
+              <div id="linesVal" class="card-value">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 限時倒數 -->
+        <div class="info-card">
+          <span class="card-label">剩餘時間 Time</span>
+          <span id="timerVal" class="card-value">03:00</span>
+        </div>
+
+        <!-- 挑戰設定（限時挑戰 & 障礙層開局） -->
+        <div class="info-card">
+          <div class="option-row">
+            <label>
+              <input type="checkbox" id="timeAttackToggle" checked>
+              <span>限時 3 分鐘</span>
+            </label>
+          </div>
+          <div class="option-row">
+            <label>
+              <input type="checkbox" id="obstacleToggle" checked>
+              <span>障礙層</span>
+            </label>
+            <div class="layer-toggle">
+              <button type="button" id="layer3Btn" class="layer-btn active">3層</button>
+              <button type="button" id="layer4Btn" class="layer-btn">4層</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 操作按鈕 -->
+        <div class="action-buttons">
+          <button id="startBtn" class="btn btn-primary" type="button">開始遊戲</button>
+          <button id="pauseBtn" class="btn" type="button" disabled>暫停 / 繼續</button>
+          <button id="restartBtn" class="btn" type="button">重新開始</button>
+        </div>
+
+        <!-- 桌機鍵盤操作提示 -->
+        <div class="info-card controls-hint">
+          <div><kbd>←</kbd> <kbd>→</kbd> 移動（可長按）　<kbd>↓</kbd> 軟降</div>
+          <div><kbd>↑</kbd> / <kbd>X</kbd> 順轉　<kbd>Z</kbd> 逆轉</div>
+          <div><kbd>Space</kbd> 硬降　<kbd>C</kbd> / <kbd>Shift</kbd> 暫存</div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 手機觸控按鈕區 -->
+    <section class="touch-controls" aria-label="手機觸控操作">
+      <button type="button" class="touch-btn" id="btnLeft">←<span class="sub">左</span></button>
+      <button type="button" class="touch-btn" id="btnRight">→<span class="sub">右</span></button>
+      <button type="button" class="touch-btn" id="btnRotate">↻<span class="sub">旋轉</span></button>
+      <button type="button" class="touch-btn" id="btnDown">↓<span class="sub">軟降</span></button>
+      <button type="button" class="touch-btn" id="btnDrop">⤓<span class="sub">硬降</span></button>
+      <button type="button" class="touch-btn" id="btnRotateCCW" style="grid-column: span 2;">↺<span class="sub">逆時針 (Z)</span></button>
+      <button type="button" class="touch-btn" id="btnHold" style="grid-column: span 3;">⇄<span class="sub">暫存 Hold (C)</span></button>
+    </section>
+  </main>
+
+  <!-- 遊戲結束結算彈窗 -->
+  <div id="gameOverModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 id="modalTitle">GAME OVER</h2>
+      <div id="newRecordBadge" class="new-record-badge">★ 刷新最高分紀錄！ ★</div>
+      <div class="modal-stats">
+        <div>
+          <div class="stat-label">最終分數</div>
+          <div id="finalScore" class="stat-val">0</div>
+        </div>
+        <div>
+          <div class="stat-label">最高分</div>
+          <div id="finalHighScore" class="stat-val" style="color:#F0F000;">0</div>
+        </div>
+        <div>
+          <div class="stat-label">達到等級</div>
+          <div id="finalLevel" class="stat-val">1</div>
+        </div>
+        <div>
+          <div class="stat-label">消除行數</div>
+          <div id="finalLines" class="stat-val">0</div>
+        </div>
+      </div>
+      <button id="playAgainBtn" class="btn btn-primary" type="button">再玩一次</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================
+       遊戲常數與色碼對照表
+       ========================================= */
+    const COLS = 10;
+    const ROWS = 20;
+    const NEXT_QUEUE_SIZE = 3; // 預覽下 3 個方塊
+    const TIME_LIMIT_SEC = 180; // 限時挑戰 3 分鐘
+    const STORAGE_KEY = 'retro_tetris_high_score_v1';
+
+    // 長按連續移動（DAS / ARR）參數（毫秒）
+    const DAS_DELAY = 160; // 按住多久後開始連續滑動
+    const ARR_INTERVAL = 45; // 開始滑動後每格間隔
+
+    // 主遊戲區底色與格線色
+    const BOARD_BG = '#0B1120';
+    const GRID_COLOR = '#1E293B';
+
+    // 7 種標準方塊固定色碼（主遊戲區、Next、Hold 共用）
+    const COLORS = {
+      I: '#00F0F0',
+      O: '#F0F000',
+      T: '#A000F0',
+      S: '#00F000',
+      Z: '#F00000',
+      J: '#0000F0',
+      L: '#F0A000',
+      G: '#475569' // 障礙層方塊顏色（復古灰石）
+    };
+
+    // 7 種標準方塊初始形狀矩陣
+    const SHAPES = {
+      I: [
+        [0, 0, 0, 0],
+        [1, 1, 1, 1],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0]
+      ],
+      O: [
+        [1, 1],
+        [1, 1]
+      ],
+      T: [
+        [0, 1, 0],
+        [1, 1, 1],
+        [0, 0, 0]
+      ],
+      S: [
+        [0, 1, 1],
+        [1, 1, 0],
+        [0, 0, 0]
+      ],
+      Z: [
+        [1, 1, 0],
+        [0, 1, 1],
+        [0, 0, 0]
+      ],
+      J: [
+        [1, 0, 0],
+        [1, 1, 1],
+        [0, 0, 0]
+      ],
+      L: [
+        [0, 0, 1],
+        [1, 1, 1],
+        [0, 0, 0]
+      ]
+    };
+
+    const LINE_SCORES = [0, 100, 300, 500, 800];
+
+    /* =========================================
+       DOM 元素與畫布取得
+       ========================================= */
+    const boardCanvas = document.getElementById('boardCanvas');
+    const ctx = boardCanvas.getContext('2d');
+    const nextCanvas = document.getElementById('nextCanvas');
+    const nextCtx = nextCanvas.getContext('2d');
+    const holdCanvas = document.getElementById('holdCanvas');
+    const holdCtx = holdCanvas.getContext('2d');
+
+    const scoreEl = document.getElementById('scoreVal');
+    const highScoreEl = document.getElementById('highScoreVal');
+    const levelEl = document.getElementById('levelVal');
+    const linesEl = document.getElementById('linesVal');
+    const timerEl = document.getElementById('timerVal');
+
+    const timeAttackToggle = document.getElementById('timeAttackToggle');
+    const obstacleToggle = document.getElementById('obstacleToggle');
+    const layer3Btn = document.getElementById('layer3Btn');
+    const layer4Btn = document.getElementById('layer4Btn');
+
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const resumeOverlayBtn = document.getElementById('resumeOverlayBtn');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const muteBtn = document.getElementById('muteBtn');
+
+    const gameOverModal = document.getElementById('gameOverModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const newRecordBadge = document.getElementById('newRecordBadge');
+    const finalScoreEl = document.getElementById('finalScore');
+    const finalHighScoreEl = document.getElementById('finalHighScore');
+    const finalLevelEl = document.getElementById('finalLevel');
+    const finalLinesEl = document.getElementById('finalLines');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    /* =========================================
+       復古 8-bit 音效引擎（Web Audio API）
+       ========================================= */
+    const AudioFX = {
+      ctx: null,
+      muted: false,
+      ensureContext() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      },
+      tone(freq, duration, type = 'square', volume = 0.08, slideTo = null) {
+        const audio = this.ensureContext();
+        if (!audio) return;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audio.currentTime);
+        if (slideTo !== null) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, audio.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(volume, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start();
+        osc.stop(audio.currentTime + duration);
+      },
+      move() { this.tone(240, 0.04, 'square', 0.04); },
+      rotate() { this.tone(420, 0.06, 'square', 0.05, 560); },
+      hold() { this.tone(330, 0.07, 'triangle', 0.06, 440); },
+      lock() { this.tone(150, 0.07, 'triangle', 0.07, 90); },
+      hardDrop() { this.tone(260, 0.09, 'sawtooth', 0.07, 80); },
+      clear(count) {
+        const notes = count >= 4 ? [523, 659, 784, 1046] : [440, 554, 659];
+        notes.forEach((f, idx) => {
+          setTimeout(() => this.tone(f, 0.1, 'square', count >= 4 ? 0.09 : 0.07), idx * 55);
+        });
+      },
+      levelUp() {
+        [523, 659, 784, 987, 1046].forEach((f, idx) => {
+          setTimeout(() => this.tone(f, 0.08, 'square', 0.06), idx * 50);
+        });
+      },
+      gameOver() {
+        [330, 294, 247, 196].forEach((f, idx) => {
+          setTimeout(() => this.tone(f, 0.18, 'sawtooth', 0.07, f * 0.85), idx * 140);
+        });
+      }
+    };
+
+    /* =========================================
+       遊戲狀態變數
+       ========================================= */
+    let blockSize = 30;
+    let board = createEmptyBoard();
+    let bag = [];
+    let nextQueue = []; // 下 3 個待落方塊佇列
+    let currentPiece = null;
+    let holdPieceType = null;
+    let canHold = true;
+
+    let score = 0;
+    let highScore = loadHighScore();
+    let level = 1;
+    let lines = 0;
+    let remainingTime = TIME_LIMIT_SEC;
+    let obstacleLayers = 3; // 預設 3 層，可切換 4 層
+
+    let isRunning = false;
+    let isPaused = false;
+    let isGameOver = false;
+
+    // 消除行閃爍動畫狀態
+    let isClearing = false;
+    let clearingRows = [];
+    let clearTimer = 0;
+    let clearDuration = 220;
+
+    // 長按連續移動（DAS / ARR）狀態
+    let moveHoldDir = 0; // -1 左、1 右、0 無
+    let dasTimer = 0;
+    let arrTimer = 0;
+    const heldKeys = new Set();
+
+    let dropCounter = 0;
+    let lastTime = 0;
+    let animationId = null;
+
+    /* =========================================
+       localStorage 最高分讀寫
+       ========================================= */
+    function loadHighScore() {
+      try {
+        const saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+        return Number.isNaN(saved) ? 0 : saved;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveHighScore(val) {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(val));
+      } catch (e) {
+        // 忽略無痕或限制環境的錯誤
+      }
+    }
+
+    /* =========================================
+       響應式畫布尺寸調整
+       ========================================= */
+    function resizeCanvas() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (vw <= 560) {
+        const maxBoardW = vw - 156;
+        const maxBoardH = vh - 230;
+        blockSize = Math.max(16, Math.min(26, Math.floor(Math.min(maxBoardW / COLS, maxBoardH / ROWS))));
+      } else {
+        const maxBoardH = vh - 160;
+        blockSize = Math.max(22, Math.min(30, Math.floor(maxBoardH / ROWS)));
+      }
+      boardCanvas.width = COLS * blockSize;
+      boardCanvas.height = ROWS * blockSize;
+      render();
+    }
+
+    /* =========================================
+       盤面、7-bag 洗牌與 Next Queue（3 個）
+       ========================================= */
+    function createEmptyBoard() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    function addObstacleLayers(count) {
+      for (let r = ROWS - count; r < ROWS; r++) {
+        const holes = new Set();
+        const holeCount = 2 + Math.floor(Math.random() * 2);
+        while (holes.size < holeCount) {
+          holes.add(Math.floor(Math.random() * COLS));
+        }
+        for (let c = 0; c < COLS; c++) {
+          if (!holes.has(c)) {
+            board[r][c] = 'G';
+          }
+        }
+      }
+    }
+
+    function refillBag() {
+      const types = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+      for (let i = types.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [types[i], types[j]] = [types[j], types[i]];
+      }
+      bag.push(...types);
+    }
+
+    function drawFromBag() {
+      if (bag.length === 0) refillBag();
+      return bag.pop();
+    }
+
+    function ensureNextQueue() {
+      while (nextQueue.length < NEXT_QUEUE_SIZE) {
+        nextQueue.push(drawFromBag());
+      }
+    }
+
+    function popNextType() {
+      ensureNextQueue();
+      const next = nextQueue.shift();
+      ensureNextQueue();
+      return next;
+    }
+
+    function cloneMatrix(matrix) {
+      return matrix.map(row => row.slice());
+    }
+
+    function spawnPiece(type) {
+      const shape = cloneMatrix(SHAPES[type]);
+      const piece = {
+        type,
+        matrix: shape,
+        x: Math.floor((COLS - shape[0].length) / 2),
+        y: 0
+      };
+      if (collides(piece.matrix, piece.x, piece.y)) {
+        triggerGameOver('GAME OVER');
+        return null;
+      }
+      return piece;
+    }
+
+    /* =========================================
+       碰撞偵測與旋轉（含簡易牆踢 Wall Kick）
+       ========================================= */
+    function collides(matrix, offsetX, offsetY) {
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (!matrix[r][c]) continue;
+          const x = offsetX + c;
+          const y = offsetY + r;
+          if (x < 0 || x >= COLS || y >= ROWS) return true;
+          if (y >= 0 && board[y][x] !== null) return true;
+        }
+      }
+      return false;
+    }
+
+    function rotateMatrix(matrix, dir) {
+      const n = matrix.length;
+      const result = Array.from({ length: n }, () => Array(n).fill(0));
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (dir === 1) {
+            result[c][n - 1 - r] = matrix[r][c];
+          } else {
+            result[n - 1 - c][r] = matrix[r][c];
+          }
+        }
+      }
+      return result;
+    }
+
+    function tryRotate(dir) {
+      if (!isRunning || isPaused || isGameOver || isClearing || !currentPiece) return;
+      const rotated = rotateMatrix(currentPiece.matrix, dir);
+      const kicks = [0, -1, 1, -2, 2];
+      for (const dx of kicks) {
+        if (!collides(rotated, currentPiece.x + dx, currentPiece.y)) {
+          currentPiece.matrix = rotated;
+          currentPiece.x += dx;
+          AudioFX.rotate();
+          render();
+          return;
+        }
+      }
+      if (!collides(rotated, currentPiece.x, currentPiece.y - 1)) {
+        currentPiece.matrix = rotated;
+        currentPiece.y -= 1;
+        AudioFX.rotate();
+        render();
+      }
+    }
+
+    /* =========================================
+       移動、DAS/ARR 長按滑動、軟降、硬降、暫存 Hold
+       ========================================= */
+    function moveHorizontal(dx) {
+      if (!isRunning || isPaused || isGameOver || isClearing || !currentPiece) return false;
+      if (!collides(currentPiece.matrix, currentPiece.x + dx, currentPiece.y)) {
+        currentPiece.x += dx;
+        AudioFX.move();
+        render();
+        return true;
+      }
+      return false;
+    }
+
+    function startHorizontalHold(dir) {
+      if (moveHoldDir !== dir) {
+        moveHoldDir = dir;
+        dasTimer = 0;
+        arrTimer = 0;
+        moveHorizontal(dir);
+      }
+    }
+
+    function stopHorizontalHold(dir) {
+      if (moveHoldDir === dir) {
+        moveHoldDir = 0;
+        dasTimer = 0;
+        arrTimer = 0;
+        // 如果反方向鍵還按著，順暢切換過去
+        if (dir === -1 && heldKeys.has('ArrowRight')) {
+          startHorizontalHold(1);
+        } else if (dir === 1 && heldKeys.has('ArrowLeft')) {
+          startHorizontalHold(-1);
+        }
+      }
+    }
+
+    function resetHorizontalHold() {
+      moveHoldDir = 0;
+      dasTimer = 0;
+      arrTimer = 0;
+      heldKeys.clear();
+    }
+
+    function softDrop(byPlayer = false) {
+      if (!isRunning || isPaused || isGameOver || isClearing || !currentPiece) return;
+      if (!collides(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+        currentPiece.y += 1;
+        if (byPlayer) {
+          score += 1;
+          updateHUD();
+        }
+        dropCounter = 0;
+        render();
+      } else {
+        lockPiece();
+      }
+    }
+
+    function getGhostY() {
+      let y = currentPiece.y;
+      while (!collides(currentPiece.matrix, currentPiece.x, y + 1)) {
+        y++;
+      }
+      return y;
+    }
+
+    function hardDrop() {
+      if (!isRunning || isPaused || isGameOver || isClearing || !currentPiece) return;
+      let dropped = 0;
+      while (!collides(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+        currentPiece.y += 1;
+        dropped++;
+      }
+      if (dropped > 0) {
+        score += dropped * 2;
+      }
+      AudioFX.hardDrop();
+      lockPiece(true);
+    }
+
+    function holdPiece() {
+      if (!isRunning || isPaused || isGameOver || isClearing || !currentPiece || !canHold) return;
+      AudioFX.hold();
+      const currentType = currentPiece.type;
+      if (holdPieceType === null) {
+        holdPieceType = currentType;
+        currentPiece = spawnPiece(popNextType());
+      } else {
+        const swapType = holdPieceType;
+        holdPieceType = currentType;
+        currentPiece = spawnPiece(swapType);
+      }
+      canHold = false;
+      dropCounter = 0;
+      renderPreviews();
+      render();
+    }
+
+    /* =========================================
+       鎖定方塊、消行閃爍動畫與升級計算
+       ========================================= */
+    function findFullRows() {
+      const rows = [];
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (board[r].every(cell => cell !== null)) {
+          rows.push(r);
+        }
+      }
+      return rows;
+    }
+
+    function lockPiece(fromHardDrop = false) {
+      const { matrix, x, y, type } = currentPiece;
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (!matrix[r][c]) continue;
+          const by = y + r;
+          const bx = x + c;
+          if (by < 0) {
+            triggerGameOver('GAME OVER');
+            return;
+          }
+          board[by][bx] = type;
+        }
+      }
+
+      const fullRows = findFullRows();
+      if (fullRows.length > 0) {
+        // 啟動白色閃光與短暫停頓動畫（Tetris 4 行停頓稍長更有打擊感）
+        isClearing = true;
+        clearingRows = fullRows;
+        clearTimer = 0;
+        clearDuration = fullRows.length >= 4 ? 320 : 220;
+        currentPiece = null;
+        AudioFX.clear(fullRows.length);
+        render();
+        return;
+      }
+
+      if (!fromHardDrop) {
+        AudioFX.lock();
+      }
+      finishTurn();
+    }
+
+    function completeLineClear() {
+      const cleared = clearingRows.length;
+      // 由大到小刪除列，再於頂端補回空列
+      const sortedDesc = clearingRows.slice().sort((a, b) => b - a);
+      for (const rowIdx of sortedDesc) {
+        board.splice(rowIdx, 1);
+      }
+      for (let i = 0; i < cleared; i++) {
+        board.unshift(Array(COLS).fill(null));
+      }
+
+      lines += cleared;
+      score += LINE_SCORES[cleared] * level;
+      const newLevel = Math.floor(lines / 10) + 1;
+      if (newLevel > level) {
+        level = newLevel;
+        AudioFX.levelUp();
+      }
+
+      isClearing = false;
+      clearingRows = [];
+      clearTimer = 0;
+      finishTurn();
+    }
+
+    function finishTurn() {
+      canHold = true;
+      currentPiece = spawnPiece(popNextType());
+      dropCounter = 0;
+      updateHUD();
+      renderPreviews();
+      render();
+    }
+
+    function getDropInterval() {
+      return Math.max(100, 1000 - (level - 1) * 80);
+    }
+
+    /* =========================================
+       繪製函式（含立體亮暗邊、Ghost、閃光動畫與狀態重置）
+       ========================================= */
+    function drawCell(context, x, y, size, color) {
+      const px = x * size;
+      const py = y * size;
+
+      context.save();
+      context.fillStyle = color;
+      context.fillRect(px, py, size, size);
+
+      // 上方與左方 2px 白色半透明亮邊
+      context.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      context.fillRect(px, py, size, 2);
+      context.fillRect(px, py, 2, size);
+
+      // 下方與右方 2px 黑色半透明暗邊
+      context.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      context.fillRect(px, py + size - 2, size, 2);
+      context.fillRect(px + size - 2, py, 2, size);
+
+      context.restore();
+      context.globalAlpha = 1;
+      context.lineWidth = 1;
+    }
+
+    function drawGhostPiece() {
+      if (!currentPiece) return;
+      const ghostY = getGhostY();
+      const color = COLORS[currentPiece.type];
+      const { matrix, x } = currentPiece;
+
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (!matrix[r][c]) continue;
+          const drawX = (x + c) * blockSize;
+          const drawY = (ghostY + r) * blockSize;
+          if (ghostY + r < 0) continue;
+
+          ctx.globalAlpha = 0.25;
+          ctx.fillStyle = color;
+          ctx.fillRect(drawX, drawY, blockSize, blockSize);
+
+          ctx.globalAlpha = 0.6;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(drawX + 0.5, drawY + 0.5, blockSize - 1, blockSize - 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+    }
+
+    function drawClearingFlash() {
+      if (!isClearing || clearingRows.length === 0) return;
+      const progress = Math.min(1, clearTimer / clearDuration);
+      const isTetris = clearingRows.length >= 4;
+      // 高頻閃爍脈衝（Tetris 4 行更亮更強烈）
+      const pulse = Math.floor(progress * (isTetris ? 6 : 4)) % 2 === 0;
+      const flashAlpha = pulse ? (isTetris ? 0.95 : 0.85) : 0.25;
+
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillStyle = '#FFFFFF';
+      for (const r of clearingRows) {
+        ctx.fillRect(0, r * blockSize, boardCanvas.width, blockSize);
+      }
+
+      // Tetris 4 行額外加一道青色邊框光效
+      if (isTetris && pulse) {
+        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = '#00F0F0';
+        ctx.lineWidth = 2;
+        for (const r of clearingRows) {
+          ctx.strokeRect(1, r * blockSize + 1, boardCanvas.width - 2, blockSize - 2);
+        }
+      }
+
+      // 重置繪圖狀態，避免影響格線或文字
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+    }
+
+    function renderGrid() {
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = GRID_COLOR;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let c = 0; c <= COLS; c++) {
+        const x = c * blockSize + 0.5;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, boardCanvas.height);
+      }
+      for (let r = 0; r <= ROWS; r++) {
+        const y = r * blockSize + 0.5;
+        ctx.moveTo(0, y);
+        ctx.lineTo(boardCanvas.width, y);
+      }
+      ctx.stroke();
+    }
+
+    function render() {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = BOARD_BG;
+      ctx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+
+      // 繪製已鎖定方塊
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          if (cell) {
+            drawCell(ctx, c, r, blockSize, COLORS[cell]);
+          }
+        }
+      }
+
+      // 繪製落點預覽與當前方塊
+      if (currentPiece && !isGameOver && !isClearing) {
+        drawGhostPiece();
+        const { matrix, x, y, type } = currentPiece;
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (matrix[r][c] && y + r >= 0) {
+              drawCell(ctx, x + c, y + r, blockSize, COLORS[type]);
+            }
+          }
+        }
+      }
+
+      // 消行白色閃光效果
+      if (isClearing) {
+        drawClearingFlash();
+      }
+
+      renderGrid();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+    }
+
+    function drawSingleMiniPiece(pCtx, type, centerX, centerY, cellSize) {
+      if (!type) return;
+      const matrix = SHAPES[type];
+      let minR = matrix.length, maxR = -1, minC = matrix[0].length, maxC = -1;
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (matrix[r][c]) {
+            if (r < minR) minR = r;
+            if (r > maxR) maxR = r;
+            if (c < minC) minC = c;
+            if (c > maxC) maxC = c;
+          }
+        }
+      }
+      const w = (maxC - minC + 1) * cellSize;
+      const h = (maxR - minR + 1) * cellSize;
+      const startX = Math.floor(centerX - w / 2);
+      const startY = Math.floor(centerY - h / 2);
+
+      for (let r = minR; r <= maxR; r++) {
+        for (let c = minC; c <= maxC; c++) {
+          if (matrix[r][c]) {
+            const px = startX + (c - minC) * cellSize;
+            const py = startY + (r - minR) * cellSize;
+            pCtx.fillStyle = COLORS[type];
+            pCtx.fillRect(px, py, cellSize, cellSize);
+            pCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            pCtx.fillRect(px, py, cellSize, 2);
+            pCtx.fillRect(px, py, 2, cellSize);
+            pCtx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            pCtx.fillRect(px, py + cellSize - 2, cellSize, 2);
+            pCtx.fillRect(px + cellSize - 2, py, 2, cellSize);
+          }
+        }
+      }
+      pCtx.globalAlpha = 1;
+      pCtx.lineWidth = 1;
+    }
+
+    function renderNextQueue() {
+      nextCtx.globalAlpha = 1;
+      nextCtx.fillStyle = BOARD_BG;
+      nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+      const slotHeight = nextCanvas.height / NEXT_QUEUE_SIZE;
+      // 畫分隔線區分 3 個預覽槽
+      nextCtx.strokeStyle = GRID_COLOR;
+      nextCtx.lineWidth = 1;
+      for (let i = 1; i < NEXT_QUEUE_SIZE; i++) {
+        const y = Math.floor(i * slotHeight) + 0.5;
+        nextCtx.beginPath();
+        nextCtx.moveTo(6, y);
+        nextCtx.lineTo(nextCanvas.width - 6, y);
+        nextCtx.stroke();
+      }
+
+      for (let i = 0; i < NEXT_QUEUE_SIZE; i++) {
+        const type = nextQueue[i];
+        const cellSize = i === 0 ? 15 : 13; // 第 1 個略大，視覺焦點清楚
+        const centerY = slotHeight * i + slotHeight / 2;
+        drawSingleMiniPiece(nextCtx, type, nextCanvas.width / 2, centerY, cellSize);
+      }
+
+      nextCtx.globalAlpha = 1;
+      nextCtx.lineWidth = 1;
+    }
+
+    function renderHoldPreview() {
+      holdCtx.globalAlpha = 1;
+      holdCtx.fillStyle = BOARD_BG;
+      holdCtx.fillRect(0, 0, holdCanvas.width, holdCanvas.height);
+      drawSingleMiniPiece(holdCtx, holdPieceType, holdCanvas.width / 2, holdCanvas.height / 2, 14);
+      holdCtx.globalAlpha = 1;
+      holdCtx.lineWidth = 1;
+    }
+
+    function renderPreviews() {
+      renderNextQueue();
+      renderHoldPreview();
+    }
+
+    /* =========================================
+       HUD 與時間顯示更新
+       ========================================= */
+    function formatTime(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = score.toLocaleString();
+      if (score > highScore) {
+        highScore = score;
+        saveHighScore(highScore);
+      }
+      highScoreEl.textContent = highScore.toLocaleString();
+      levelEl.textContent = level;
+      linesEl.textContent = lines;
+
+      if (timeAttackToggle.checked) {
+        timerEl.textContent = formatTime(remainingTime);
+        timerEl.classList.toggle('timer-urgent', remainingTime <= 30 && isRunning && !isGameOver);
+      } else {
+        timerEl.textContent = '無限制';
+        timerEl.classList.remove('timer-urgent');
+      }
+    }
+
+    /* =========================================
+       主遊戲迴圈（requestAnimationFrame）
+       ========================================= */
+    function gameLoop(time = 0) {
+      if (!isRunning || isPaused || isGameOver) {
+        animationId = null;
+        return;
+      }
+
+      const deltaTime = lastTime ? Math.min(100, time - lastTime) : 0;
+      lastTime = time;
+
+      // 限時倒數
+      if (timeAttackToggle.checked) {
+        remainingTime -= deltaTime / 1000;
+        if (remainingTime <= 0) {
+          remainingTime = 0;
+          updateHUD();
+          triggerGameOver('時間到！');
+          return;
+        }
+      }
+
+      // 消行閃爍動畫期間暫停下落與操作，播完才消除並生出新方塊
+      if (isClearing) {
+        clearTimer += deltaTime;
+        if (clearTimer >= clearDuration) {
+          completeLineClear();
+        } else {
+          render();
+        }
+        updateHUD();
+        animationId = requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      // 長按連續移動（DAS / ARR）
+      if (moveHoldDir !== 0) {
+        if (dasTimer < DAS_DELAY) {
+          dasTimer += deltaTime;
+        } else {
+          arrTimer += deltaTime;
+          while (arrTimer >= ARR_INTERVAL) {
+            arrTimer -= ARR_INTERVAL;
+            if (!moveHorizontal(moveHoldDir)) {
+              break;
+            }
+          }
+        }
+      }
+
+      dropCounter += deltaTime;
+      if (dropCounter >= getDropInterval()) {
+        softDrop(false);
+        dropCounter = 0;
+      }
+
+      updateHUD();
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    /* =========================================
+       遊戲生命週期控制
+       ========================================= */
+    function startGame() {
+      if (isRunning && !isGameOver) return;
+      AudioFX.ensureContext();
+      resetState();
+      isRunning = true;
+      isPaused = false;
+      isGameOver = false;
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      pauseOverlay.classList.remove('active');
+      gameOverModal.classList.remove('active');
+      lastTime = 0;
+      dropCounter = 0;
+      if (animationId) cancelAnimationFrame(animationId);
+      animationId = requestAnimationFrame(gameLoop);
+      render();
+    }
+
+    function resetState() {
+      board = createEmptyBoard();
+      if (obstacleToggle.checked) {
+        addObstacleLayers(obstacleLayers);
+      }
+      bag = [];
+      nextQueue = [];
+      ensureNextQueue();
+      score = 0;
+      level = 1;
+      lines = 0;
+      remainingTime = TIME_LIMIT_SEC;
+      holdPieceType = null;
+      canHold = true;
+      isClearing = false;
+      clearingRows = [];
+      clearTimer = 0;
+      resetHorizontalHold();
+      currentPiece = spawnPiece(popNextType());
+      updateHUD();
+      renderPreviews();
+    }
+
+    function togglePause() {
+      if (!isRunning || isGameOver) return;
+      isPaused = !isPaused;
+      pauseOverlay.classList.toggle('active', isPaused);
+      resetHorizontalHold();
+      if (!isPaused) {
+        lastTime = 0;
+        animationId = requestAnimationFrame(gameLoop);
+      } else if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+    }
+
+    function restartGame() {
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+      isRunning = false;
+      isPaused = false;
+      isGameOver = false;
+      isClearing = false;
+      clearingRows = [];
+      resetHorizontalHold();
+      pauseOverlay.classList.remove('active');
+      gameOverModal.classList.remove('active');
+      startGame();
+    }
+
+    function triggerGameOver(titleText) {
+      isGameOver = true;
+      isRunning = false;
+      isPaused = false;
+      isClearing = false;
+      clearingRows = [];
+      resetHorizontalHold();
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+      AudioFX.gameOver();
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+
+      let isNewRecord = false;
+      if (score >= highScore && score > 0) {
+        isNewRecord = true;
+        saveHighScore(highScore);
+      }
+
+      modalTitle.textContent = titleText || 'GAME OVER';
+      newRecordBadge.classList.toggle('show', isNewRecord);
+      finalScoreEl.textContent = score.toLocaleString();
+      finalHighScoreEl.textContent = highScore.toLocaleString();
+      finalLevelEl.textContent = level;
+      finalLinesEl.textContent = lines;
+      gameOverModal.classList.add('active');
+      render();
+    }
+
+    /* =========================================
+       事件監聽：鍵盤（含 DAS/ARR）、按鈕、手機觸控
+       ========================================= */
+    document.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space', ' '].includes(e.key) || e.code === 'Space') {
+        e.preventDefault();
+      }
+      if (!isRunning || isPaused || isGameOver) return;
+
+      if (e.key === 'ArrowLeft') {
+        heldKeys.add('ArrowLeft');
+        if (!e.repeat) startHorizontalHold(-1);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        heldKeys.add('ArrowRight');
+        if (!e.repeat) startHorizontalHold(1);
+        return;
+      }
+
+      switch (e.key) {
+        case 'ArrowDown':
+          softDrop(true);
+          break;
+        case 'ArrowUp':
+        case 'x':
+        case 'X':
+          if (!e.repeat) tryRotate(1);
+          break;
+        case 'z':
+        case 'Z':
+          if (!e.repeat) tryRotate(-1);
+          break;
+        case ' ':
+          if (!e.repeat) hardDrop();
+          break;
+        case 'c':
+        case 'C':
+        case 'Shift':
+          if (!e.repeat) holdPiece();
+          break;
+        case 'p':
+        case 'P':
+          if (!e.repeat) togglePause();
+          break;
+      }
+    }, { passive: false });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft') {
+        heldKeys.delete('ArrowLeft');
+        stopHorizontalHold(-1);
+      } else if (e.key === 'ArrowRight') {
+        heldKeys.delete('ArrowRight');
+        stopHorizontalHold(1);
+      }
+    });
+
+    window.addEventListener('blur', resetHorizontalHold);
+
+    // 按鈕事件
+    startBtn.addEventListener('click', startGame);
+    pauseBtn.addEventListener('click', togglePause);
+    resumeOverlayBtn.addEventListener('click', togglePause);
+    restartBtn.addEventListener('click', restartGame);
+    playAgainBtn.addEventListener('click', restartGame);
+
+    muteBtn.addEventListener('click', () => {
+      AudioFX.muted = !AudioFX.muted;
+      muteBtn.textContent = AudioFX.muted ? '🔇 音效關' : '🔊 音效開';
+    });
+
+    // 障礙層 3層 / 4層 切換
+    function updateLayerButtons() {
+      const enabled = obstacleToggle.checked;
+      layer3Btn.disabled = !enabled;
+      layer4Btn.disabled = !enabled;
+      layer3Btn.classList.toggle('active', obstacleLayers === 3);
+      layer4Btn.classList.toggle('active', obstacleLayers === 4);
+    }
+
+    obstacleToggle.addEventListener('change', () => {
+      updateLayerButtons();
+      if (!isRunning) {
+        board = createEmptyBoard();
+        if (obstacleToggle.checked) addObstacleLayers(obstacleLayers);
+        render();
+      }
+    });
+
+    layer3Btn.addEventListener('click', () => {
+      obstacleLayers = 3;
+      updateLayerButtons();
+      if (!isRunning && obstacleToggle.checked) {
+        board = createEmptyBoard();
+        addObstacleLayers(obstacleLayers);
+        render();
+      }
+    });
+
+    layer4Btn.addEventListener('click', () => {
+      obstacleLayers = 4;
+      updateLayerButtons();
+      if (!isRunning && obstacleToggle.checked) {
+        board = createEmptyBoard();
+        addObstacleLayers(obstacleLayers);
+        render();
+      }
+    });
+
+    timeAttackToggle.addEventListener('change', () => {
+      if (!isRunning) {
+        remainingTime = TIME_LIMIT_SEC;
+        updateHUD();
+      }
+    });
+
+    // 手機觸控按鈕綁定：左右鍵支援長按連續移動（DAS / ARR）
+    function bindHoldTouchBtn(id, dir) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const release = () => {
+        el.classList.remove('is-pressed');
+        stopHorizontalHold(dir);
+      };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.classList.add('is-pressed');
+        startHorizontalHold(dir);
+      });
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('pointerleave', release);
+    }
+
+    function bindTouchBtn(id, action) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        action();
+      });
+    }
+
+    bindHoldTouchBtn('btnLeft', -1);
+    bindHoldTouchBtn('btnRight', 1);
+    bindTouchBtn('btnRotate', () => tryRotate(1));
+    bindTouchBtn('btnRotateCCW', () => tryRotate(-1));
+    bindTouchBtn('btnDown', () => softDrop(true));
+    bindTouchBtn('btnDrop', () => hardDrop());
+    bindTouchBtn('btnHold', () => holdPiece());
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // 初始化畫面
+    updateLayerButtons();
+    if (obstacleToggle.checked) {
+      addObstacleLayers(obstacleLayers);
+    }
+    ensureNextQueue();
+    updateHUD();
+    renderPreviews();
+    resizeCanvas();
+  </script>
+</body>
+</html>
