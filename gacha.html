@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心靈語錄抽卡｜每日一張溫柔提醒</title>
+  <style>
+    /* =========================================
+       全域配色變數與基礎版面設定（溫柔療癒風）
+       ========================================= */
+    :root {
+      --bg-cream: #F8F4EC;
+      --card-surface: #FFFDF9;
+      --sage: #7C9082;
+      --sage-dark: #5D7063;
+      --sage-soft: rgba(124, 144, 130, 0.14);
+      --gold: #C9A66B;
+      --gold-soft: rgba(201, 166, 107, 0.25);
+      --text-main: #3B3A36;
+      --text-muted: #6E6A61;
+      --shadow-card: 0 18px 40px rgba(59, 58, 54, 0.08), 0 4px 12px rgba(201, 166, 107, 0.12);
+      --font-serif: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif;
+      --font-sans: "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(124, 144, 130, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(201, 166, 107, 0.08) 0%, transparent 42%);
+    }
+
+    /* =========================================
+       頂部導覽列（返回首頁、音效開關、回顧按鈕）
+       ========================================= */
+    .top-bar {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
+      padding: 6px 10px;
+      margin-left: -10px;
+      border-radius: 999px;
+      transition: color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .back-link:hover {
+      color: var(--text-main);
+      background-color: rgba(124, 144, 130, 0.1);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-pill-btn {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      color: var(--sage-dark);
+      background-color: var(--sage-soft);
+      border: 1px solid rgba(124, 144, 130, 0.22);
+      padding: 5px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .top-pill-btn:hover {
+      background-color: rgba(124, 144, 130, 0.22);
+      border-color: rgba(124, 144, 130, 0.4);
+    }
+
+    .top-pill-btn.is-muted {
+      color: var(--text-muted);
+      background-color: rgba(59, 58, 54, 0.05);
+      border-color: rgba(59, 58, 54, 0.12);
+    }
+
+    /* =========================================
+       主內容區與標題
+       ========================================= */
+    .app-main {
+      flex: 1;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .hero-header {
+      text-align: center;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.65rem, 4vw, 2.1rem);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .hero-subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* =========================================
+       3D 翻牌舞台與卡片共同樣式
+       ========================================= */
+    .card-stage {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 4 / 5;
+      perspective: 1200px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.34, 1.15, 0.64, 1);
+    }
+
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-inner.no-transition {
+      transition: none;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    /* =========================================
+       卡片背面：純 CSS 雙線邊框與星月幾何紋樣
+       ========================================= */
+    .card-back {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(201, 166, 107, 0.12) 0%, transparent 58%),
+        linear-gradient(160deg, #FBF8F1 0%, #EFE9DC 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      cursor: pointer;
+    }
+
+    .back-frame-outer {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 7px;
+      display: flex;
+      position: relative;
+    }
+
+    .back-frame-inner {
+      flex: 1;
+      border: 1px solid rgba(201, 166, 107, 0.72);
+      border-radius: 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(201, 166, 107, 0.04) 0px,
+          rgba(201, 166, 107, 0.04) 1px,
+          transparent 1px,
+          transparent 16px
+        );
+    }
+
+    .corner-dot {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border: 1px solid var(--gold);
+      transform: rotate(45deg);
+      background-color: var(--bg-cream);
+    }
+    .corner-dot.tl { top: 10px; left: 10px; }
+    .corner-dot.tr { top: 10px; right: 10px; }
+    .corner-dot.bl { bottom: 10px; left: 10px; }
+    .corner-dot.br { bottom: 10px; right: 10px; }
+
+    .celestial-emblem {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem-ring {
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(201, 166, 107, 0.65);
+      border-radius: 50%;
+    }
+
+    .emblem-ring-inner {
+      position: absolute;
+      inset: 14px;
+      border: 1px dashed rgba(124, 144, 130, 0.5);
+      border-radius: 50%;
+    }
+
+    .emblem-diamond {
+      position: absolute;
+      width: 82px;
+      height: 82px;
+      border: 1px solid rgba(201, 166, 107, 0.55);
+      transform: rotate(45deg);
+    }
+
+    .crescent-moon {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      box-shadow: inset 14px -8px 0 0 var(--gold);
+      transform: rotate(-18deg) translate(-2px, 2px);
+    }
+
+    .spark-star {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background-color: var(--sage);
+      clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+    }
+
+    .spark-star.s1 {
+      top: 34px;
+      right: 36px;
+      width: 16px;
+      height: 16px;
+      background-color: var(--gold);
+    }
+
+    .spark-star.s2 {
+      bottom: 40px;
+      left: 34px;
+      width: 11px;
+      height: 11px;
+      background-color: var(--sage);
+    }
+
+    .spark-star.s3 {
+      top: 52px;
+      left: 32px;
+      width: 8px;
+      height: 8px;
+      background-color: rgba(201, 166, 107, 0.8);
+    }
+
+    .back-caption {
+      margin-top: 28px;
+      font-family: var(--font-serif);
+      font-size: 0.92rem;
+      letter-spacing: 0.24em;
+      color: var(--text-muted);
+    }
+
+    .back-sub-line {
+      width: 48px;
+      height: 1px;
+      background-color: var(--gold);
+      margin-top: 10px;
+      opacity: 0.7;
+    }
+
+    /* =========================================
+       卡片正面：日期、分類、編號、語錄、小練習
+       ========================================= */
+    .card-front {
+      transform: rotateY(180deg);
+      background-color: var(--card-surface);
+      padding: 14px;
+      display: flex;
+    }
+
+    .front-frame-outer {
+      flex: 1;
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+    }
+
+    .front-frame-inner {
+      flex: 1;
+      border: 1px solid rgba(201, 166, 107, 0.55);
+      border-radius: 9px;
+      padding: 20px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .front-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .front-category {
+      display: inline-block;
+      margin: 14px auto 0;
+      padding: 4px 14px;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      color: var(--sage);
+      background-color: var(--sage-soft);
+      border: 1px solid rgba(124, 144, 130, 0.28);
+      border-radius: 999px;
+    }
+
+    .front-quote-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 4px;
+    }
+
+    .front-quote {
+      font-family: var(--font-serif);
+      font-size: clamp(1.16rem, 3.8vw, 1.32rem);
+      font-weight: 500;
+      line-height: 1.85;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+    }
+
+    .front-divider {
+      width: 44px;
+      height: 1px;
+      background-color: var(--gold);
+      margin: 0 auto 14px;
+    }
+
+    .front-action-label {
+      font-size: 0.76rem;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .front-action {
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    /* =========================================
+       操作按鈕區、Canvas 配色切換與提示文字
+       ========================================= */
+    .controls {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-selector {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .theme-pills {
+      display: inline-flex;
+      background-color: rgba(59, 58, 54, 0.05);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .theme-option {
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .theme-option.is-active {
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(59, 58, 54, 0.08);
+    }
+
+    .theme-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(59, 58, 54, 0.18);
+      display: inline-block;
+    }
+
+    .swatch-cream {
+      background-color: #F8F4EC;
+    }
+
+    .swatch-sage {
+      background-color: #6F8375;
+    }
+
+    .btn-row {
+      width: 100%;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn {
+      flex: 1;
+      min-height: 46px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.2s ease, background-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--sage);
+      color: #FFFFFF;
+      box-shadow: 0 8px 20px rgba(124, 144, 130, 0.26);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #6B7F71;
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      color: var(--sage-dark);
+      border-color: var(--sage);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background-color: var(--sage-soft);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    .status-note {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-align: center;
+      min-height: 1.4em;
+    }
+
+    .toast-note {
+      font-size: 0.85rem;
+      color: var(--sage-dark);
+      background-color: var(--sage-soft);
+      padding: 4px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast-note.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================
+       過去抽過的語錄回顧抽屜（Slide-over Drawer）
+       ========================================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(59, 58, 54, 0.34);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+      z-index: 90;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .history-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(400px, 100vw);
+      height: 100%;
+      background-color: var(--bg-cream);
+      box-shadow: -12px 0 36px rgba(59, 58, 54, 0.14);
+      transform: translateX(100%);
+      transition: transform 0.32s cubic-bezier(0.25, 0.8, 0.25, 1);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid rgba(201, 166, 107, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drawer-title {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+    }
+
+    .drawer-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .drawer-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(59, 58, 54, 0.14);
+      background-color: var(--card-surface);
+      color: var(--text-main);
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease;
+    }
+
+    .drawer-close:hover {
+      background-color: var(--sage-soft);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-empty {
+      margin: auto 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      padding: 36px 16px;
+      line-height: 1.8;
+    }
+
+    .history-item {
+      background-color: var(--card-surface);
+      border: 1px solid rgba(201, 166, 107, 0.38);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 12px rgba(59, 58, 54, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .history-item-tag {
+      color: var(--sage-dark);
+      background-color: var(--sage-soft);
+      padding: 2px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+    }
+
+    .history-item-quote {
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      line-height: 1.7;
+      color: var(--text-main);
+    }
+
+    .history-item-action {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-top: 1px dashed rgba(201, 166, 107, 0.35);
+      padding-top: 8px;
+    }
+
+    .history-item-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .mini-btn {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      color: var(--sage-dark);
+      background-color: transparent;
+      border: 1px solid rgba(124, 144, 130, 0.4);
+      border-radius: 999px;
+      padding: 3px 10px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .mini-btn:hover {
+      background-color: var(--sage-soft);
+    }
+
+    /* 手機窄螢幕微調 */
+    @media (max-width: 420px) {
+      .top-bar {
+        padding: 16px 18px 0;
+      }
+
+      .app-main {
+        padding: 18px 18px 36px;
+        gap: 20px;
+      }
+
+      .card-stage {
+        max-width: 312px;
+      }
+
+      .front-frame-inner {
+        padding: 16px 16px 14px;
+      }
+
+      .theme-selector {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部低調返回列、音效開關與回顧按鈕 -->
+  <header class="top-bar">
+    <a href="../" class="back-link" aria-label="返回首頁">← 返回首頁</a>
+    <div class="top-actions">
+      <button id="soundToggleBtn" type="button" class="top-pill-btn" aria-pressed="true" aria-label="切換翻牌音效">
+        音效：開
+      </button>
+      <button id="historyOpenBtn" type="button" class="top-pill-btn" aria-expanded="false" aria-controls="historyDrawer">
+        回顧 0 / 24
+      </button>
+    </div>
+  </header>
+
+  <!-- 主要互動區 -->
+  <main class="app-main">
+    <section class="hero-header">
+      <h1 class="hero-title">心靈語錄抽卡</h1>
+      <p class="hero-subtitle">一天一張，留一點溫柔給此刻的自己</p>
+    </section>
+
+    <!-- 3D 翻牌容器 -->
+    <section class="card-stage" aria-label="每日心靈語錄卡">
+      <div id="cardInner" class="card-inner">
+        <!-- 卡片背面（純 CSS 幾何星月） -->
+        <div id="cardBack" class="card-face card-back" role="button" tabindex="0" aria-label="點擊抽出今日語錄">
+          <div class="back-frame-outer">
+            <div class="back-frame-inner">
+              <span class="corner-dot tl"></span>
+              <span class="corner-dot tr"></span>
+              <span class="corner-dot bl"></span>
+              <span class="corner-dot br"></span>
+
+              <div class="celestial-emblem" aria-hidden="true">
+                <div class="emblem-ring"></div>
+                <div class="emblem-ring-inner"></div>
+                <div class="emblem-diamond"></div>
+                <div class="crescent-moon"></div>
+                <span class="spark-star s1"></span>
+                <span class="spark-star s2"></span>
+                <span class="spark-star s3"></span>
+              </div>
+
+              <p class="back-caption">今日靜候</p>
+              <div class="back-sub-line"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 卡片正面（揭曉語錄內容） -->
+        <div class="card-face card-front" aria-live="polite">
+          <div class="front-frame-outer">
+            <div class="front-frame-inner">
+              <div>
+                <div class="front-meta">
+                  <span id="cardDate">2026.12.21</span>
+                  <span id="cardNumber">No.01 / 24</span>
+                </div>
+                <div id="cardCategory" class="front-category">放慢呼吸</div>
+              </div>
+
+              <div class="front-quote-wrap">
+                <p id="cardQuote" class="front-quote"></p>
+              </div>
+
+              <div>
+                <div class="front-divider"></div>
+                <div class="front-action-label">今日小練習</div>
+                <p id="cardAction" class="front-action"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 按鈕控制與狀態提示 -->
+    <section class="controls">
+      <div id="drawControls" class="btn-row">
+        <button id="drawBtn" type="button" class="btn btn-primary">抽今日語錄</button>
+      </div>
+
+      <div id="themeSelector" class="theme-selector is-hidden" aria-label="下載圖卡配色">
+        <span>圖卡配色</span>
+        <div class="theme-pills" role="group" aria-label="選擇圖卡背景色">
+          <button type="button" class="theme-option is-active" data-theme="cream" aria-pressed="true">
+            <span class="theme-swatch swatch-cream"></span>暖米白
+          </button>
+          <button type="button" class="theme-option" data-theme="sage" aria-pressed="false">
+            <span class="theme-swatch swatch-sage"></span>鼠尾草綠
+          </button>
+        </div>
+      </div>
+
+      <div id="actionControls" class="btn-row is-hidden">
+        <button id="copyBtn" type="button" class="btn btn-outline">複製語錄</button>
+        <button id="downloadBtn" type="button" class="btn btn-primary">下載圖卡</button>
+      </div>
+
+      <p id="statusNote" class="status-note">輕輕一抽，收下今天的陪伴</p>
+      <p id="copyToast" class="toast-note" role="status" aria-live="polite">已複製到剪貼簿</p>
+    </section>
+  </main>
+
+  <!-- 回顧抽屜背景遮罩 -->
+  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+  <!-- 過去抽過的語錄回顧抽屜 -->
+  <aside id="historyDrawer" class="history-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawerTitle" class="drawer-title">本輪語錄回顧</h2>
+        <p id="drawerSubtitle" class="drawer-subtitle">已蒐集 0 / 24 張，抽滿後將開啟新一輪</p>
+      </div>
+      <button id="historyCloseBtn" type="button" class="drawer-close" aria-label="關閉回顧抽屜">×</button>
+    </div>
+    <div id="historyList" class="drawer-body"></div>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         1. 24 張原創繁體中文溫柔療癒語錄資料
+         分類：放慢呼吸（8）／溫柔界線（8）／重新出發（8）
+         ========================================= */
+      const QUOTES = [
+        // --- 放慢呼吸 (id 1 - 8) ---
+        {
+          id: 1,
+          category: '放慢呼吸',
+          quote: '你不需要在今天就把所有答案都想清楚，有些事適合留給明天的風慢慢吹開。',
+          action: '放下手機十秒鐘，感受肩膀慢慢沉下來。'
+        },
+        {
+          id: 2,
+          category: '放慢呼吸',
+          quote: '急著趕路時，風景會變成模糊的線；願意停下來的人，才聽得見樹葉說話。',
+          action: '做三次慢吸慢吐，吐氣比吸氣多停兩秒。'
+        },
+        {
+          id: 3,
+          category: '放慢呼吸',
+          quote: '疲憊不是你做得不夠好，而是身體溫柔地提醒你：該倒一杯溫水坐一會兒了。',
+          action: '現在去倒半杯溫水，小口慢慢喝完。'
+        },
+        {
+          id: 4,
+          category: '放慢呼吸',
+          quote: '把今天的步調調低半拍，就像替緊繃的琴弦鬆開一點，聲音反而更柔軟。',
+          action: '轉動雙肩往後畫三個慢圈，鬆開頸背。'
+        },
+        {
+          id: 5,
+          category: '放慢呼吸',
+          quote: '沒有完成的待辦清單，不會否認你今天已經認真度過的每一個小時。',
+          action: '在心裡挑一件今天已經完成的小事，謝謝自己。'
+        },
+        {
+          id: 6,
+          category: '放慢呼吸',
+          quote: '安靜不是空白，而是一塊柔軟的留白，讓心底積著的微塵慢慢落回地上。',
+          action: '閉上眼睛安靜二十秒，只聽周圍最遠的聲音。'
+        },
+        {
+          id: 7,
+          category: '放慢呼吸',
+          quote: '你可以暫時沒有靈感，也可以偶爾只想發呆，休息本身就是好好生活的一部分。',
+          action: '往窗外看一分鐘，找一個讓你覺得舒服的顏色。'
+        },
+        {
+          id: 8,
+          category: '放慢呼吸',
+          quote: '情緒像午後的雲，會飄來也會飄走，不必急著把它趕散，陪它待一下就好。',
+          action: '把右手輕放在胸口，感受三次平穩的心跳。'
+        },
+
+        // --- 溫柔界線 (id 9 - 16) ---
+        {
+          id: 9,
+          category: '溫柔界線',
+          quote: '說「這次我先不方便」，並不是拒絕別人，而是把力氣留給真正重要的自己。',
+          action: '今天若有讓你勉強的請求，試著先回覆「我想一下再告訴你」。'
+        },
+        {
+          id: 10,
+          category: '溫柔界線',
+          quote: '你不必當每個人都能即時接住的對象，偶爾慢一點回覆訊息，也是合理的餘裕。',
+          action: '幫自己設定半小時不看通知的安靜時段。'
+        },
+        {
+          id: 11,
+          category: '溫柔界線',
+          quote: '溫柔裡可以帶著清楚的距離，像花園的矮籬，既透得進陽光，也保護著剛發的芽。',
+          action: '寫下或默念一件你最近不想再過度承擔的事。'
+        },
+        {
+          id: 12,
+          category: '溫柔界線',
+          quote: '別人的期待是他的行李，你可以關心他，但不必把每一袋都提上自己的肩膀。',
+          action: '在心裡問自己：「這件事真的是我的責任嗎？」'
+        },
+        {
+          id: 13,
+          category: '溫柔界線',
+          quote: '不需要為了讓氣氛舒服，就總是把自己的不舒服折疊起來收進口袋裡。',
+          action: '替現在的自己誠實命名一個感受，不用急著修飾它。'
+        },
+        {
+          id: 14,
+          category: '溫柔界線',
+          quote: '離開讓你持續消耗的對話，不需要冗長的解釋，簡短而平靜的句點就足夠了。',
+          action: '練習在心裡說一句：「我尊重你的想法，我也保留我的空間。」'
+        },
+        {
+          id: 15,
+          category: '溫柔界線',
+          quote: '先照顧好自己的水量，才能自然地分給身旁的人，而不是從見底的杯子裡硬擠。',
+          action: '今天先替自己保留十五分鐘完全屬於個人的時間。'
+        },
+        {
+          id: 16,
+          category: '溫柔界線',
+          quote: '不是每一段關係都要維持同樣的溫度，允許彼此偶爾保持剛好的遠近，反而長久。',
+          action: '感謝一位尊重你節奏的人，或默念他讓你有自在感的時刻。'
+        },
+
+        // --- 重新出發 (id 17 - 24) ---
+        {
+          id: 17,
+          category: '重新出發',
+          quote: '即使昨天走得有點跌撞，今天的日出依然為你準備了一張乾淨的空白頁。',
+          action: '把今天只想做好的一件小事縮小到十分鐘內能完成。'
+        },
+        {
+          id: 18,
+          category: '重新出發',
+          quote: '彎路從來不是浪費，它只是用比較安靜的方式，帶你認識還沒見過的自己。',
+          action: '回想這一個月裡，你意外學會或發現的一件小事。'
+        },
+        {
+          id: 19,
+          category: '重新出發',
+          quote: '不必等準備到一百分才踏出腳步，先往前挪動一小格，光自然會照到下一格。',
+          action: '挑一件放很久的小事，今天就先動手做五分鐘。'
+        },
+        {
+          id: 20,
+          category: '重新出發',
+          quote: '把過去的自己留在昨天，帶著已經長出的那份溫柔與勇氣，輕裝走進今天就好。',
+          action: '整理桌面上的一個小角落，空出清爽的視覺空間。'
+        },
+        {
+          id: 21,
+          category: '重新出發',
+          quote: '成長往往很安靜，像植物在夜晚慢慢伸展根部，回頭看才發現自己早已走了很遠。',
+          action: '寫下一件比去年更從容面對的小變化。'
+        },
+        {
+          id: 22,
+          category: '重新出發',
+          quote: '改變方向不是半途而廢，而是你終於更清楚，哪條路更靠近心裡想要的生活。',
+          action: '閉眼三秒，想像一件讓你感到微微期待的小計劃。'
+        },
+        {
+          id: 23,
+          category: '重新出發',
+          quote: '就算今天只能做到平常的一半，願意重新打開門窗、迎進微風，就是很好的開始。',
+          action: '伸一個大大的懶腰，讓胸口自然打開。'
+        },
+        {
+          id: 24,
+          category: '重新出發',
+          quote: '你不需要一下子變得耀眼，像清晨一點點透亮的天色，慢慢亮起來也很美。',
+          action: '對今天的自己輕輕說一句：「慢慢來，我們重新開始。」'
+        }
+      ];
+
+      /* =========================================
+         2. localStorage 鍵名與日期工具
+         ========================================= */
+      const STORAGE_TODAY_KEY = 'daily_quote_today_record_v1';
+      const STORAGE_HISTORY_KEY = 'daily_quote_history_ids_v1';
+      const STORAGE_HISTORY_META_KEY = 'daily_quote_history_dates_v1';
+      const STORAGE_SOUND_KEY = 'daily_quote_sound_enabled_v1';
+      const STORAGE_THEME_KEY = 'daily_quote_canvas_theme_v1';
+
+      function getTodayDateString() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function formatDisplayDate(dateStr) {
+        return dateStr.replace(/-/g, '.');
+      }
+
+      function formatCardNumber(id) {
+        return `No.${String(id).padStart(2, '0')} / ${QUOTES.length}`;
+      }
+
+      function readJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function writeJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          // 忽略無痕模式或空間限制錯誤
+        }
+      }
+
+      /* =========================================
+         3. Web Audio API 輕柔風鈴聲合成器
+         ========================================= */
+      let audioCtx = null;
+      let soundEnabled = readJSON(STORAGE_SOUND_KEY, true) !== false;
+
+      function ensureAudioContext() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      // 播放極輕的翻牌風鈴和弦（無外部音檔）
+      function playWindChime() {
+        if (!soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        // 溫柔五聲音階泛音（C5 / E5 / G5 / B5）
+        const notes = [
+          { freq: 523.25, delay: 0.0, peak: 0.045, duration: 1.5 },
+          { freq: 659.25, delay: 0.08, peak: 0.038, duration: 1.7 },
+          { freq: 783.99, delay: 0.17, peak: 0.032, duration: 1.9 },
+          { freq: 1046.5, delay: 0.27, peak: 0.022, duration: 2.1 }
+        ];
+
+        notes.forEach(({ freq, delay, peak, duration }) => {
+          const osc = ctx.createOscillator();
+          const overtone = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const overtoneGain = ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + delay);
+
+          overtone.type = 'triangle';
+          overtone.frequency.setValueAtTime(freq * 2, now + delay);
+
+          gain.gain.setValueAtTime(0.0001, now + delay);
+          gain.gain.linearRampToValueAtTime(peak, now + delay + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+
+          overtoneGain.gain.setValueAtTime(0.0001, now + delay);
+          overtoneGain.gain.linearRampToValueAtTime(peak * 0.22, now + delay + 0.02);
+          overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration * 0.65);
+
+          osc.connect(gain);
+          overtone.connect(overtoneGain);
+          gain.connect(ctx.destination);
+          overtoneGain.connect(ctx.destination);
+
+          osc.start(now + delay);
+          overtone.start(now + delay);
+          osc.stop(now + delay + duration + 0.05);
+          overtone.stop(now + delay + duration * 0.7 + 0.05);
+        });
+      }
+
+      // 開啟音效時的單音輕觸提示
+      function playSoftPing() {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(659.25, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.03, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      }
+
+      /* =========================================
+         4. DOM 元素參照與狀態變數
+         ========================================= */
+      const cardInner = document.getElementById('cardInner');
+      const cardBack = document.getElementById('cardBack');
+      const cardDate = document.getElementById('cardDate');
+      const cardNumber = document.getElementById('cardNumber');
+      const cardCategory = document.getElementById('cardCategory');
+      const cardQuote = document.getElementById('cardQuote');
+      const cardAction = document.getElementById('cardAction');
+
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const historyOpenBtn = document.getElementById('historyOpenBtn');
+      const historyCloseBtn = document.getElementById('historyCloseBtn');
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const historyDrawer = document.getElementById('historyDrawer');
+      const drawerSubtitle = document.getElementById('drawerSubtitle');
+      const historyList = document.getElementById('historyList');
+
+      const drawControls = document.getElementById('drawControls');
+      const themeSelector = document.getElementById('themeSelector');
+      const themeButtons = document.querySelectorAll('.theme-option');
+      const actionControls = document.getElementById('actionControls');
+      const drawBtn = document.getElementById('drawBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const statusNote = document.getElementById('statusNote');
+      const copyToast = document.getElementById('copyToast');
+
+      const todayKey = getTodayDateString();
+      let currentCard = null;
+      let isAnimating = false;
+      let toastTimer = null;
+      let selectedCanvasTheme = readJSON(STORAGE_THEME_KEY, 'cream') === 'sage' ? 'sage' : 'cream';
+
+      /* =========================================
+         5. 跨日防重複抽卡與紀錄管理
+         ========================================= */
+      function getValidHistory() {
+        const stored = readJSON(STORAGE_HISTORY_KEY, []);
+        if (!Array.isArray(stored)) return [];
+        const validIds = new Set(QUOTES.map((q) => q.id));
+        const unique = [];
+        for (const id of stored) {
+          if (validIds.has(id) && !unique.includes(id)) {
+            unique.push(id);
+          }
+        }
+        return unique;
+      }
+
+      function getHistoryDatesMap() {
+        const map = readJSON(STORAGE_HISTORY_META_KEY, {});
+        return map && typeof map === 'object' ? map : {};
+      }
+
+      function updateProgressBadge(historyIds) {
+        const label = `回顧 ${historyIds.length} / ${QUOTES.length}`;
+        historyOpenBtn.textContent = label;
+        drawerSubtitle.textContent = `已蒐集 ${historyIds.length} / ${QUOTES.length} 張，抽滿後將開啟新一輪`;
+      }
+
+      function pickNewCardAndSave() {
+        let historyIds = getValidHistory();
+        let dateMap = getHistoryDatesMap();
+
+        // 若 24 張已全部抽完，自動清空紀錄並開啟新一輪
+        if (historyIds.length >= QUOTES.length) {
+          historyIds = [];
+          dateMap = {};
+        }
+
+        const remaining = QUOTES.filter((item) => !historyIds.includes(item.id));
+        const randomIndex = Math.floor(Math.random() * remaining.length);
+        const picked = remaining[randomIndex];
+
+        historyIds.push(picked.id);
+        dateMap[picked.id] = todayKey;
+
+        writeJSON(STORAGE_HISTORY_KEY, historyIds);
+        writeJSON(STORAGE_HISTORY_META_KEY, dateMap);
+        writeJSON(STORAGE_TODAY_KEY, {
+          date: todayKey,
+          cardId: picked.id
+        });
+
+        updateProgressBadge(historyIds);
+        return picked;
+      }
+
+      function renderCard(card, dateStr) {
+        cardDate.textContent = formatDisplayDate(dateStr);
+        cardNumber.textContent = formatCardNumber(card.id);
+        cardCategory.textContent = card.category;
+        cardQuote.textContent = card.quote;
+        cardAction.textContent = card.action;
+      }
+
+      function showDrawnUI() {
+        drawControls.classList.add('is-hidden');
+        themeSelector.classList.remove('is-hidden');
+        actionControls.classList.remove('is-hidden');
+        statusNote.textContent = '今日已領取，明天再來抽一張';
+      }
+
+      /* =========================================
+         6. 音效開關與配色切換 UI 同步
+         ========================================= */
+      function syncSoundButton() {
+        soundToggleBtn.textContent = soundEnabled ? '音效：開' : '音效：關';
+        soundToggleBtn.setAttribute('aria-pressed', String(soundEnabled));
+        soundToggleBtn.classList.toggle('is-muted', !soundEnabled);
+      }
+
+      soundToggleBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        writeJSON(STORAGE_SOUND_KEY, soundEnabled);
+        syncSoundButton();
+        if (soundEnabled) {
+          playSoftPing();
+        }
+      });
+
+      function syncThemeButtons() {
+        themeButtons.forEach((btn) => {
+          const isActive = btn.dataset.theme === selectedCanvasTheme;
+          btn.classList.toggle('is-active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+      }
+
+      themeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedCanvasTheme = btn.dataset.theme === 'sage' ? 'sage' : 'cream';
+          writeJSON(STORAGE_THEME_KEY, selectedCanvasTheme);
+          syncThemeButtons();
+        });
+      });
+
+      /* =========================================
+         7. 複製工具（含 textarea 降級方案）
+         ========================================= */
+      function showCopyToast(message) {
+        copyToast.textContent = message;
+        copyToast.classList.add('is-visible');
+        if (toastTimer) {
+          window.clearTimeout(toastTimer);
+        }
+        toastTimer = window.setTimeout(() => {
+          copyToast.classList.remove('is-visible');
+        }, 2000);
+      }
+
+      function fallbackCopyText(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(textarea);
+        return copied;
+      }
+
+      function copyQuoteText(card, dateStr) {
+        const displayDate = dateStr ? `${formatDisplayDate(dateStr)}｜` : '';
+        const formattedText =
+          `${displayDate}${card.category}\n` +
+          `「${card.quote}」\n\n` +
+          `今日小練習：${card.action}`;
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(formattedText)
+            .then(() => {
+              showCopyToast('已複製到剪貼簿');
+            })
+            .catch(() => {
+              const ok = fallbackCopyText(formattedText);
+              showCopyToast(ok ? '已複製到剪貼簿' : '複製失敗，請手動選取文字');
+            });
+        } else {
+          const ok = fallbackCopyText(formattedText);
+          showCopyToast(ok ? '已複製到剪貼簿' : '複製失敗，請手動選取文字');
+        }
+      }
+
+      copyBtn.addEventListener('click', () => {
+        if (!currentCard) return;
+        copyQuoteText(currentCard, todayKey);
+      });
+
+      /* =========================================
+         8. 過去抽過的語錄回顧抽屜邏輯
+         ========================================= */
+      function renderHistoryDrawer() {
+        const historyIds = getValidHistory();
+        const dateMap = getHistoryDatesMap();
+        updateProgressBadge(historyIds);
+
+        historyList.innerHTML = '';
+
+        if (historyIds.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'drawer-empty';
+          empty.textContent = '這一輪還沒有抽過的語錄卡。\n輕輕抽一張，開始蒐集吧。';
+          empty.style.whiteSpace = 'pre-line';
+          historyList.appendChild(empty);
+          return;
+        }
+
+        // 由最新抽到的排到最早
+        const orderedIds = historyIds.slice().reverse();
+        orderedIds.forEach((id) => {
+          const card = QUOTES.find((q) => q.id === id);
+          if (!card) return;
+          const recordDate = dateMap[id] || '';
+
+          const item = document.createElement('article');
+          item.className = 'history-item';
+
+          const top = document.createElement('div');
+          top.className = 'history-item-top';
+
+          const metaLeft = document.createElement('span');
+          metaLeft.textContent = recordDate
+            ? `${formatDisplayDate(recordDate)} · ${formatCardNumber(card.id)}`
+            : formatCardNumber(card.id);
+
+          const tag = document.createElement('span');
+          tag.className = 'history-item-tag';
+          tag.textContent = card.category;
+
+          top.appendChild(metaLeft);
+          top.appendChild(tag);
+
+          const quoteEl = document.createElement('p');
+          quoteEl.className = 'history-item-quote';
+          quoteEl.textContent = card.quote;
+
+          const actionEl = document.createElement('p');
+          actionEl.className = 'history-item-action';
+          actionEl.textContent = `今日小練習：${card.action}`;
+
+          const footer = document.createElement('div');
+          footer.className = 'history-item-footer';
+
+          const copyItemBtn = document.createElement('button');
+          copyItemBtn.type = 'button';
+          copyItemBtn.className = 'mini-btn';
+          copyItemBtn.textContent = '複製這張';
+          copyItemBtn.addEventListener('click', () => {
+            copyQuoteText(card, recordDate);
+            copyItemBtn.textContent = '已複製';
+            window.setTimeout(() => {
+              copyItemBtn.textContent = '複製這張';
+            }, 1500);
+          });
+
+          footer.appendChild(copyItemBtn);
+          item.appendChild(top);
+          item.appendChild(quoteEl);
+          item.appendChild(actionEl);
+          item.appendChild(footer);
+
+          historyList.appendChild(item);
+        });
+      }
+
+      function openHistoryDrawer() {
+        renderHistoryDrawer();
+        historyDrawer.classList.add('is-open');
+        drawerBackdrop.classList.add('is-open');
+        historyDrawer.setAttribute('aria-hidden', 'false');
+        drawerBackdrop.setAttribute('aria-hidden', 'false');
+        historyOpenBtn.setAttribute('aria-expanded', 'true');
+        historyCloseBtn.focus();
+      }
+
+      function closeHistoryDrawer() {
+        historyDrawer.classList.remove('is-open');
+        drawerBackdrop.classList.remove('is-open');
+        historyDrawer.setAttribute('aria-hidden', 'true');
+        drawerBackdrop.setAttribute('aria-hidden', 'true');
+        historyOpenBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      historyOpenBtn.addEventListener('click', openHistoryDrawer);
+      historyCloseBtn.addEventListener('click', closeHistoryDrawer);
+      drawerBackdrop.addEventListener('click', closeHistoryDrawer);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && historyDrawer.classList.contains('is-open')) {
+          closeHistoryDrawer();
+        }
+      });
+
+      /* =========================================
+         9. 初始化畫面：判斷今日是否已抽過卡
+         ========================================= */
+      function init() {
+        syncSoundButton();
+        syncThemeButtons();
+
+        const historyIds = getValidHistory();
+        updateProgressBadge(historyIds);
+
+        const todayRecord = readJSON(STORAGE_TODAY_KEY, null);
+        if (todayRecord && todayRecord.date === todayKey) {
+          const found = QUOTES.find((q) => q.id === todayRecord.cardId);
+          if (found) {
+            // 若是舊版紀錄尚未存日期，順手補上今日日期
+            const dateMap = getHistoryDatesMap();
+            if (!dateMap[found.id]) {
+              dateMap[found.id] = todayKey;
+              writeJSON(STORAGE_HISTORY_META_KEY, dateMap);
+            }
+
+            currentCard = found;
+            renderCard(currentCard, todayKey);
+            cardInner.classList.add('no-transition', 'is-flipped');
+            showDrawnUI();
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                cardInner.classList.remove('no-transition');
+              });
+            });
+          }
+        }
+      }
+
+      /* =========================================
+         10. 抽卡互動與 3D 翻牌動畫
+         ========================================= */
+      function handleDraw() {
+        if (currentCard || isAnimating) return;
+        isAnimating = true;
+        drawBtn.disabled = true;
+
+        currentCard = pickNewCardAndSave();
+        renderCard(currentCard, todayKey);
+
+        // 播放極輕的風鈴翻牌聲並觸發 CSS 3D 翻牌動畫（0.65s）
+        playWindChime();
+        cardInner.classList.add('is-flipped');
+
+        window.setTimeout(() => {
+          showDrawnUI();
+          isAnimating = false;
+        }, 650);
+      }
+
+      drawBtn.addEventListener('click', handleDraw);
+      cardBack.addEventListener('click', handleDraw);
+      cardBack.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handleDraw();
+        }
+      });
+
+      /* =========================================
+         11. 原生 HTML5 Canvas 匯出 1080 × 1350 PNG 圖卡
+         支援「暖米白」與「鼠尾草綠底」雙配色
+         ========================================= */
+      const CANVAS_THEMES = {
+        cream: {
+          outerBg: '#F8F4EC',
+          innerBg: '#FFFDF9',
+          borderOuter: '#C9A66B',
+          borderInner: 'rgba(201, 166, 107, 0.62)',
+          cornerFill: '#C9A66B',
+          metaText: '#6E6A61',
+          tagBg: 'rgba(124, 144, 130, 0.14)',
+          tagBorder: 'rgba(124, 144, 130, 0.35)',
+          tagText: '#7C9082',
+          quoteText: '#3B3A36',
+          divider: '#C9A66B',
+          actionLabel: '#C9A66B',
+          actionText: '#6E6A61',
+          footerText: 'rgba(110, 106, 97, 0.72)'
+        },
+        sage: {
+          outerBg: '#6F8375',
+          innerBg: '#7C9082',
+          borderOuter: '#DFC592',
+          borderInner: 'rgba(223, 197, 146, 0.58)',
+          cornerFill: '#DFC592',
+          metaText: 'rgba(248, 244, 236, 0.85)',
+          tagBg: 'rgba(248, 244, 236, 0.16)',
+          tagBorder: 'rgba(248, 244, 236, 0.38)',
+          tagText: '#F8F4EC',
+          quoteText: '#FFFDF9',
+          divider: '#DFC592',
+          actionLabel: '#EED8AA',
+          actionText: 'rgba(248, 244, 236, 0.92)',
+          footerText: 'rgba(248, 244, 236, 0.72)'
+        }
+      };
+
+      function drawRoundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function wrapTextLines(ctx, text, maxWidth) {
+        const lines = [];
+        let currentLine = '';
+        for (const char of Array.from(text)) {
+          const testLine = currentLine + char;
+          if (ctx.measureText(testLine).width > maxWidth && currentLine.length > 0) {
+            lines.push(currentLine);
+            currentLine = char;
+          } else {
+            currentLine = testLine;
+          }
+        }
+        if (currentLine) {
+          lines.push(currentLine);
+        }
+        return lines;
+      }
+
+      function drawQuoteImageCanvas(card, dateStr, themeKey) {
+        const theme = CANVAS_THEMES[themeKey] || CANVAS_THEMES.cream;
+        const W = 1080;
+        const H = 1350;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const fontStack = '"Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif';
+
+        // 外層背景
+        ctx.fillStyle = theme.outerBg;
+        ctx.fillRect(0, 0, W, H);
+
+        // 內襯紙感底色
+        drawRoundedRect(ctx, 52, 52, W - 104, H - 104, 28);
+        ctx.fillStyle = theme.innerBg;
+        ctx.fill();
+
+        // 細緻雙線金色邊框
+        ctx.strokeStyle = theme.borderOuter;
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, 72, 72, W - 144, H - 144, 22);
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.borderInner;
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, 90, 90, W - 180, H - 180, 14);
+        ctx.stroke();
+
+        // 四角小菱形裝飾
+        const corners = [
+          [116, 116],
+          [W - 116, 116],
+          [116, H - 116],
+          [W - 116, H - 116]
+        ];
+        ctx.fillStyle = theme.cornerFill;
+        corners.forEach(([cx, cy]) => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 7);
+          ctx.lineTo(cx + 7, cy);
+          ctx.lineTo(cx, cy + 7);
+          ctx.lineTo(cx - 7, cy);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        // 頂部日期與編號
+        ctx.font = `400 30px ${fontStack}`;
+        ctx.fillStyle = theme.metaText;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(formatDisplayDate(dateStr), 146, 168);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(formatCardNumber(card.id), W - 146, 168);
+
+        // 分類標籤膠囊
+        const tagText = card.category;
+        ctx.font = `500 30px ${fontStack}`;
+        const tagMetrics = ctx.measureText(tagText);
+        const tagPadX = 44;
+        const tagWidth = tagMetrics.width + tagPadX * 2;
+        const tagHeight = 60;
+        const tagX = (W - tagWidth) / 2;
+        const tagY = 250;
+
+        drawRoundedRect(ctx, tagX, tagY, tagWidth, tagHeight, 30);
+        ctx.fillStyle = theme.tagBg;
+        ctx.fill();
+        ctx.strokeStyle = theme.tagBorder;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = theme.tagText;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tagText, W / 2, tagY + tagHeight / 2 + 2);
+
+        // 自動換行的置中主語錄
+        const quoteFontSize = 54;
+        const quoteLineHeight = 96;
+        const maxQuoteWidth = W - 260;
+        ctx.font = `500 ${quoteFontSize}px ${fontStack}`;
+        ctx.fillStyle = theme.quoteText;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const quoteLines = wrapTextLines(ctx, card.quote, maxQuoteWidth);
+        const quoteBlockHeight = quoteLines.length * quoteLineHeight;
+        const quoteCenterY = 610;
+        const quoteStartY = quoteCenterY - quoteBlockHeight / 2 + quoteLineHeight / 2;
+
+        quoteLines.forEach((line, index) => {
+          ctx.fillText(line, W / 2, quoteStartY + index * quoteLineHeight);
+        });
+
+        // 分隔細線
+        const dividerY = 935;
+        ctx.strokeStyle = theme.divider;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 70, dividerY);
+        ctx.lineTo(W / 2 + 70, dividerY);
+        ctx.stroke();
+
+        // 今日小練習標題
+        ctx.font = `600 28px ${fontStack}`;
+        ctx.fillStyle = theme.actionLabel;
+        ctx.textAlign = 'center';
+        ctx.fillText('今 日 小 練 習', W / 2, dividerY + 62);
+
+        // 今日小練習內容（自動換行避免超出邊界）
+        const actionFontSize = 34;
+        const actionLineHeight = 58;
+        ctx.font = `400 ${actionFontSize}px ${fontStack}`;
+        ctx.fillStyle = theme.actionText;
+        const actionLines = wrapTextLines(ctx, card.action, W - 260);
+        actionLines.forEach((line, index) => {
+          ctx.fillText(line, W / 2, dividerY + 128 + index * actionLineHeight);
+        });
+
+        // 頁尾小字
+        ctx.font = `400 24px ${fontStack}`;
+        ctx.fillStyle = theme.footerText;
+        ctx.fillText('心靈語錄抽卡', W / 2, H - 148);
+
+        return canvas;
+      }
+
+      downloadBtn.addEventListener('click', () => {
+        if (!currentCard) return;
+        const canvas = drawQuoteImageCanvas(currentCard, todayKey, selectedCanvasTheme);
+        const filename = `quote-${todayKey}.png`;
+
+        if (typeof canvas.toBlob === 'function') {
+          canvas.toBlob((blob) => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }, 'image/png');
+        } else {
+          const dataUrl = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+      });
+
+      // 啟動頁面
+      init();
+    })();
+  </script>
+</body>
+</html>
