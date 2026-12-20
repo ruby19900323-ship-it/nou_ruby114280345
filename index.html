@@ -179,10 +179,10 @@
         <span id="coin-total" class="text-[10px] font-bold text-wood/80">15</span>
       </div>
 
-      <!-- 模式切換按鈕 -->
-      <button id="btn-toggle-mode" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm bg-wood text-white hover:bg-woodDark active:scale-95 shrink-0">
-        <span id="mode-icon">🛠️</span>
-        <span id="mode-text">回到訪客模式</span>
+      <!-- 模式切換按鈕（純瀏覽版自動隱藏） -->
+      <button id="btn-toggle-mode" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm bg-meadow text-white hover:bg-meadowDark active:scale-95 shrink-0">
+        <span id="mode-icon">👀</span>
+        <span id="mode-text">切換編輯模式</span>
       </button>
     </div>
 
@@ -210,8 +210,8 @@
         </button>
       </div>
 
-      <!-- 管理者資料匯出／匯入 -->
-      <div id="admin-toolbar-actions" class="flex items-center gap-1.5 shrink-0 pl-1 border-l border-wood/20">
+      <!-- 管理者資料匯出／匯入（純瀏覽版自動隱藏） -->
+      <div id="admin-toolbar-actions" class="hidden flex items-center gap-1.5 shrink-0 pl-1 border-l border-wood/20">
         <button id="btn-import-json" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream hover:bg-white text-woodDark border border-wood/20 transition-all active:scale-95">
           📥 匯入JSON
         </button>
@@ -225,8 +225,8 @@
     </div>
   </header>
 
-  <!-- 編輯模式頂部明顯狀態提示條 -->
-  <div id="edit-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 glass-panel px-4 py-1.5 rounded-full text-xs font-bold text-woodDark flex items-center gap-2 border-amberGlow pointer-events-none transition-all duration-200">
+  <!-- 編輯模式頂部明顯狀態提示條（純瀏覽版已隱藏） -->
+  <div id="edit-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-20 glass-panel px-4 py-1.5 rounded-full text-xs font-bold text-woodDark flex items-center gap-2 border-amberGlow pointer-events-none transition-all duration-200 opacity-0 -translate-y-2">
     <span>🖐️</span>
     <span>編輯模式：可直接在 3D 畫面按住建築拖曳移動，雙擊建築可平滑拉近聚焦</span>
   </div>
@@ -242,7 +242,7 @@
       <div>
         <h3 id="hover-title" class="font-black text-woodDark text-sm">記帳家</h3>
         <p id="hover-desc" class="text-xs text-wood/90 mt-0.5 leading-relaxed">溫馨的木屋風車，記錄每日收支與金幣存摺。</p>
-        <p id="hover-hint" class="text-[11px] font-bold text-meadowDark mt-1.5">按住拖曳移動／雙擊拉近聚焦 🖐️</p>
+        <p id="hover-hint" class="text-[11px] font-bold text-meadowDark mt-1.5">點擊或按 E 開啟網頁連結 →</p>
       </div>
     </div>
   </div>
@@ -277,8 +277,8 @@
     </button>
   </div>
 
-  <!-- 右側收合式編輯面板 (手機版為底部抽屜) -->
-  <aside id="editor-panel" class="fixed z-30 glass-panel transition-transform duration-300 ease-out bottom-0 left-0 right-0 max-h-[60vh] rounded-t-3xl sm:top-20 sm:bottom-3 sm:right-3 sm:left-auto sm:w-80 sm:max-h-none sm:rounded-3xl flex flex-col overflow-hidden sm:translate-y-0 translate-y-0 sm:translate-x-0">
+  <!-- 右側收合式編輯面板（純瀏覽版已隱藏） -->
+  <aside id="editor-panel" class="hidden fixed z-30 glass-panel transition-transform duration-300 ease-out bottom-0 left-0 right-0 max-h-[60vh] rounded-t-3xl sm:top-20 sm:bottom-3 sm:right-3 sm:left-auto sm:w-80 sm:max-h-none sm:rounded-3xl flex flex-col overflow-hidden translate-y-full sm:translate-x-[120%]">
 
     <!-- 面板標頭 -->
     <div class="px-4 py-3 border-b border-wood/15 flex items-center justify-between bg-white/40 shrink-0">
@@ -286,7 +286,7 @@
         <span class="text-lg">🛠️</span>
         <div>
           <h2 class="font-black text-woodDark text-sm">部落編輯面板</h2>
-          <p id="save-status" class="text-[10px] font-bold text-meadowDark">已自動儲存 (01:56)</p>
+          <p id="save-status" class="text-[10px] font-bold text-meadowDark">已自動儲存</p>
         </div>
       </div>
       <button id="btn-close-editor" class="w-8 h-8 rounded-full bg-wood/10 hover:bg-wood/20 text-woodDark flex items-center justify-center text-sm font-bold transition-colors" title="回到訪客模式">
@@ -457,13 +457,13 @@
 
   <script>
     /**
-     * 牧場物語・鄉村部落 3D 首頁編輯器（Ruby 手機優化版）
+     * 牧場物語・鄉村部落 3D 首頁（Ruby 手機優化版・純瀏覽修復版）
      * 修正重點：
-     * 1. 移除匯出時殘留的重複靜態 <canvas> 與 Tailwind 內嵌樣式（解決 iPhone Safari 卡在空白/凍結畫面的主因）
-     * 2. 手機版自動降低渲染解析度倍率（上限 1.5）與輕量陰影，避免 GPU 記憶體爆掉
+     * 1. 移除匯出時殘留的重複靜態 <canvas> 與 Tailwind 內嵌樣式
+     * 2. 手機版自動降低渲染解析度倍率（上限 1.5）與輕量陰影
      * 3. 補上 touch-action: none 與 WebGL Context 遺失防護
      * 4. 直式手機螢幕自動拉遠初始鏡頭，一打開就能看到完整部落
-     * 5. 修復「匯出網頁」功能，確保日後重新匯出不會再包進舊的畫布與殘留狀態
+     * 5. 修復匯出後編輯面板與提示條卡住無法關閉的問題
      */
 
     const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
@@ -722,7 +722,6 @@
     // ==========================================
     function initScene() {
       const container = document.getElementById('canvas-container');
-      // 確保容器內沒有殘留舊畫布
       container.innerHTML = '';
 
       scene = new THREE.Scene();
@@ -743,7 +742,6 @@
       renderer.outputEncoding = THREE.sRGBEncoding;
       container.appendChild(renderer.domElement);
 
-      // WebGL Context 遺失防護（避免 iOS Safari 記憶體緊張時無聲凍結）
       renderer.domElement.addEventListener('webglcontextlost', (e) => {
         e.preventDefault();
         showToast('畫面暫時中斷，正在嘗試恢復 3D 場景…');
@@ -1468,7 +1466,7 @@
     }
 
     // ==========================================
-    // 12. 編輯模式、UI 更新與匯出（已修復重複畫布問題）
+    // 12. 編輯模式、UI 更新與匯出（已修復重複畫布與未關閉面板問題）
     // ==========================================
     function setEditMode(enabled) {
       if (IS_STANDALONE_VIEWER) return;
@@ -1480,9 +1478,9 @@
       const btn = document.getElementById('btn-toggle-mode');
 
       if (isEditMode) {
-        panel.classList.remove('translate-y-full', 'sm:translate-x-[120%]');
+        panel.classList.remove('hidden', 'translate-y-full', 'sm:translate-x-[120%]');
         panel.classList.add('translate-y-0', 'sm:translate-x-0');
-        banner.classList.remove('opacity-0', '-translate-y-2');
+        banner.classList.remove('hidden', 'opacity-0', '-translate-y-2');
         document.getElementById('mode-text').textContent = '回到訪客模式';
         document.getElementById('mode-icon').textContent = '🛠️';
         btn.classList.replace('bg-meadow', 'bg-wood');
@@ -1610,7 +1608,7 @@
     }
 
     function exportStandaloneHTML() {
-      // 複製 DOM 並清除執行階段殘留的動態節點，避免手機版產生重複畫布或跑版
+      // 複製 DOM 並清除執行階段殘留的動態節點，且強制關閉編輯面板與提示條
       const clone = document.documentElement.cloneNode(true);
       const canvasContainer = clone.querySelector('#canvas-container');
       if (canvasContainer) canvasContainer.innerHTML = '';
@@ -1620,6 +1618,22 @@
       if (rubyBubble) { rubyBubble.textContent = ''; rubyBubble.removeAttribute('style'); rubyBubble.classList.add('opacity-0'); }
       const bList = clone.querySelector('#building-list');
       if (bList) bList.innerHTML = '';
+
+      // 強制隱藏編輯相關介面，避免忘記關閉面板就匯出而卡住
+      const editorPanel = clone.querySelector('#editor-panel');
+      if (editorPanel) {
+        editorPanel.classList.remove('translate-y-0', 'sm:translate-x-0');
+        editorPanel.classList.add('hidden', 'translate-y-full', 'sm:translate-x-[120%]');
+      }
+      const editBanner = clone.querySelector('#edit-banner');
+      if (editBanner) {
+        editBanner.classList.add('hidden', 'opacity-0', '-translate-y-2');
+      }
+      const toggleBtn = clone.querySelector('#btn-toggle-mode');
+      if (toggleBtn) toggleBtn.classList.add('hidden');
+      const adminActions = clone.querySelector('#admin-toolbar-actions');
+      if (adminActions) adminActions.classList.add('hidden');
+
       clone.querySelectorAll('head style').forEach(s => {
         if (s.textContent.includes('tailwindcss v3')) s.remove();
       });
@@ -2123,6 +2137,8 @@
       if (IS_STANDALONE_VIEWER) {
         document.getElementById('btn-toggle-mode').classList.add('hidden');
         document.getElementById('admin-toolbar-actions').classList.add('hidden');
+        document.getElementById('editor-panel').classList.add('hidden');
+        document.getElementById('edit-banner').classList.add('hidden');
       }
 
       if (IS_MOBILE) {
