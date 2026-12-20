@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>你的內在能量是什麼模樣？｜互動式心理測驗</title>
+  <style>
+    /* =========================================
+       全域配色與基礎變數（療癒系高對比）
+    ========================================= */
+    :root {
+      --bg-color: #F7F4EE;          /* 暖米白底色 */
+      --card-bg: #FFFFFF;           /* 卡片白底 */
+      --text-main: #24292E;         /* 深炭灰主文字 */
+      --text-muted: #5C636A;        /* 柔和次要文字 */
+      --primary-btn: #4A6B65;       /* 主按鈕色（白字） */
+      --primary-btn-hover: #3D5954;
+      --border-soft: #E5DFD3;       /* 柔和邊框色 */
+      --accent: #4A6B65;            /* 強調色（結果頁會動態切換成代表色） */
+      --accent-soft: #EDF2F1;       /* 強調色極淺底色 */
+      --accent-glow: rgba(74, 107, 101, 0.22); /* 結果卡片光暈色 */
+      --radius-card: 24px;
+      --radius-btn: 14px;
+      --shadow-card: 0 12px 32px rgba(36, 41, 46, 0.06);
+      --transition-smooth: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.7;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    /* =========================================
+       外層容器與主卡片（含結果頁淡入光暈）
+    ========================================= */
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      border: 1.5px solid rgba(229, 223, 211, 0.78);
+      padding: 36px 24px 32px;
+      position: relative;
+      overflow: hidden;
+      transition: opacity var(--transition-smooth),
+                  transform var(--transition-smooth),
+                  border-color 0.8s ease,
+                  box-shadow 0.8s ease;
+    }
+
+    @media (min-width: 480px) {
+      .card {
+        padding: 44px 36px 38px;
+      }
+    }
+
+    /* 結果頁專屬淡入邊框光暈 */
+    .card.result-glow {
+      border-color: var(--accent);
+      box-shadow:
+        0 14px 38px rgba(36, 41, 46, 0.07),
+        0 0 0 4px var(--accent-soft),
+        0 0 28px var(--accent-glow);
+      animation: softGlowPulse 4.2s ease-in-out infinite;
+    }
+
+    @keyframes softGlowPulse {
+      0%, 100% {
+        box-shadow:
+          0 14px 38px rgba(36, 41, 46, 0.07),
+          0 0 0 4px var(--accent-soft),
+          0 0 24px var(--accent-glow);
+      }
+      50% {
+        box-shadow:
+          0 16px 42px rgba(36, 41, 46, 0.08),
+          0 0 0 6px var(--accent-soft),
+          0 0 36px var(--accent-glow);
+      }
+    }
+
+    /* 右上角音效開關（所有頁面皆可切換） */
+    .sound-toggle {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background-color: rgba(250, 248, 244, 0.92);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      z-index: 10;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .sound-toggle:hover {
+      background-color: #EFEAE0;
+      color: var(--text-main);
+    }
+
+    .sound-toggle.is-muted {
+      color: #8C9196;
+      border-style: dashed;
+    }
+
+    .sound-toggle svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* 畫面切換顯示控制 */
+    .screen {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    .screen.active {
+      display: block;
+      animation: fadeSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* =========================================
+       按鈕共用樣式（最小高度 48px，方便單手操作）
+    ========================================= */
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      border-radius: var(--radius-btn);
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.2s ease, transform 0.12s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-btn);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-btn-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text-main);
+      border: 1.5px solid var(--border-soft);
+    }
+
+    .btn-secondary:hover {
+      background-color: #F4F0E8;
+      border-color: #D2CABC;
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-accent:hover {
+      filter: brightness(0.93);
+    }
+
+    .btn-outline-accent {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1.5px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-outline-accent:hover {
+      filter: brightness(0.97);
+    }
+
+    /* =========================================
+       封面頁樣式
+    ========================================= */
+    .cover-wrap {
+      text-align: center;
+      padding: 20px 0 8px;
+    }
+
+    .cover-illustration {
+      width: 118px;
+      height: 118px;
+      margin: 0 auto 26px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(74, 107, 101, 0.12) 0%, rgba(247, 244, 238, 0.6) 72%);
+    }
+
+    .cover-title {
+      font-size: 1.72rem;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    .cover-subtitle {
+      font-size: 1rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      margin-bottom: 34px;
+      padding: 0 6px;
+    }
+
+    .cover-hint {
+      margin-top: 14px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================
+       題目頁樣式
+    ========================================= */
+    .quiz-header {
+      margin-top: 18px;
+      margin-bottom: 24px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background-color: #ECE7DC;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 16.66%;
+      background-color: var(--primary-btn);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .question-text {
+      font-size: 1.26rem;
+      font-weight: 700;
+      line-height: 1.55;
+      margin-bottom: 24px;
+      min-height: 3.6em;
+      color: var(--text-main);
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      min-height: 54px;
+      padding: 15px 16px;
+      background-color: #FAF8F4;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      color: var(--text-main);
+      font-size: 0.98rem;
+      line-height: 1.55;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+    }
+
+    .option-btn:hover {
+      background-color: #F2EEE6;
+      border-color: #C9BFAE;
+    }
+
+    .option-btn:active {
+      transform: scale(0.99);
+    }
+
+    .option-badge {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #E9E4D9;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 2px;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    /* 選取高亮狀態 */
+    .option-btn.selected {
+      background-color: rgba(74, 107, 101, 0.10);
+      border-color: var(--primary-btn);
+      box-shadow: 0 0 0 3px rgba(74, 107, 101, 0.12);
+    }
+
+    .option-btn.selected .option-badge {
+      background-color: var(--primary-btn);
+      color: #FFFFFF;
+    }
+
+    .quiz-footer {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      min-height: 48px;
+    }
+
+    .btn-prev {
+      width: auto;
+      min-width: 112px;
+      min-height: 48px;
+      padding: 10px 18px;
+      font-size: 0.94rem;
+    }
+
+    .btn-prev.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 題目切換過渡 */
+    .question-stage {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .question-stage.fading {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    /* =========================================
+       計算過場畫面（約 1.15 秒柔和呼吸感）
+    ========================================= */
+    .loading-wrap {
+      text-align: center;
+      padding: 64px 12px;
+    }
+
+    .breath-circle {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 28px;
+      border-radius: 50%;
+      background-color: rgba(74, 107, 101, 0.13);
+      position: relative;
+      animation: breathe 1.8s ease-in-out infinite;
+    }
+
+    .breath-circle::before {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(74, 107, 101, 0.22);
+      animation: breatheRing 1.8s ease-in-out infinite;
+    }
+
+    .breath-circle::after {
+      content: "";
+      position: absolute;
+      inset: 20px;
+      border-radius: 50%;
+      background-color: var(--primary-btn);
+      opacity: 0.78;
+    }
+
+    @keyframes breathe {
+      0%, 100% {
+        transform: scale(0.86);
+        opacity: 0.72;
+      }
+      50% {
+        transform: scale(1.12);
+        opacity: 1;
+      }
+    }
+
+    @keyframes breatheRing {
+      0%, 100% {
+        transform: scale(0.92);
+        opacity: 0.2;
+      }
+      50% {
+        transform: scale(1.14);
+        opacity: 0.65;
+      }
+    }
+
+    .loading-text {
+      font-size: 1.08rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      animation: textFade 1.8s ease-in-out infinite;
+    }
+
+    @keyframes textFade {
+      0%, 100% { opacity: 0.68; }
+      50% { opacity: 1; }
+    }
+
+    /* =========================================
+       結果頁樣式
+    ========================================= */
+    .result-hero {
+      text-align: center;
+      padding-top: 12px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid #EFEAE0;
+      margin-bottom: 22px;
+    }
+
+    .result-art {
+      width: 136px;
+      height: 136px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+      background-color: var(--accent-soft);
+      overflow: hidden;
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.9), 0 8px 20px var(--accent-glow);
+    }
+
+    .result-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .result-eyebrow {
+      display: inline-block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .result-title {
+      font-size: 1.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .result-tag {
+      display: inline-block;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      padding: 8px 16px;
+      border-radius: 999px;
+      line-height: 1.48;
+    }
+
+    .result-desc {
+      font-size: 1rem;
+      color: var(--text-main);
+      line-height: 1.88;
+      margin-bottom: 22px;
+      text-align: justify;
+    }
+
+    .relation-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 440px) {
+      .relation-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .relation-box {
+      background-color: #FAF8F4;
+      border: 1px solid #ECE7DC;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .relation-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .relation-value {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* 四種能量橫向比例條 */
+    .breakdown-section {
+      margin-bottom: 28px;
+    }
+
+    .breakdown-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .bar-row {
+      margin-bottom: 12px;
+    }
+
+    .bar-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .bar-meta .is-winner {
+      font-weight: 700;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background-color: #EFEAE0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 結果頁按鈕群 */
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 柔和提示 Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translate(-50%, 16px);
+      background-color: #24292E;
+      color: #FFFFFF;
+      font-size: 0.9rem;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 99;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================
+       主畫面容器（封面 → 題目 → 過場 → 結果）
+  ========================================= -->
+  <main class="app-container">
+    <div id="main-card" class="card">
+
+      <!-- 右上角靜音開關 -->
+      <button id="btn-sound" class="sound-toggle" type="button" aria-pressed="false" aria-label="切換提示音效">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span id="sound-label">音效開</span>
+      </button>
+
+      <!-- 1. 封面頁 -->
+      <section id="screen-cover" class="screen active" aria-label="測驗封面">
+        <div class="cover-wrap">
+          <div class="cover-illustration" aria-hidden="true">
+            <svg width="74" height="74" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="36" cy="36" r="24" stroke="#4A6B65" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.55" />
+              <circle cx="36" cy="36" r="14" fill="#4A6B65" opacity="0.14" />
+              <path d="M22 38C28 32 35 32 42 38C45 40.5 48 40.5 51 38" stroke="#4A6B65" stroke-width="2" stroke-linecap="round" />
+              <circle cx="36" cy="24" r="3" fill="#D98254" />
+              <circle cx="48" cy="30" r="2" fill="#5B8E9D" />
+              <circle cx="25" cy="29" r="2" fill="#B57C56" />
+            </svg>
+          </div>
+          <h1 class="cover-title">你的內在能量是什麼模樣？</h1>
+          <p class="cover-subtitle">
+            放慢呼吸，憑第一直覺選下最貼近此刻的答案，看看心裡正在發光的角落。
+          </p>
+          <button id="btn-start" class="btn btn-primary" type="button">開始測驗</button>
+          <p class="cover-hint">共 6 題・約 1 分鐘完成・附柔和提示音</p>
+        </div>
+      </section>
+
+      <!-- 2. 題目頁 -->
+      <section id="screen-quiz" class="screen" aria-label="測驗題目">
+        <div class="quiz-header">
+          <div class="progress-meta">
+            <span id="progress-label">第 1 / 6 題</span>
+            <span id="progress-percent">17%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="question-stage" class="question-stage">
+          <h2 id="question-text" class="question-text"></h2>
+          <div id="options-list" class="options-list"></div>
+        </div>
+
+        <div class="quiz-footer">
+          <button id="btn-prev" class="btn btn-secondary btn-prev hidden" type="button">上一題</button>
+        </div>
+      </section>
+
+      <!-- 3. 柔和呼吸感計算過場 -->
+      <section id="screen-loading" class="screen" aria-label="正在計算結果">
+        <div class="loading-wrap">
+          <div class="breath-circle" aria-hidden="true"></div>
+          <p class="loading-text">正在聆聽你的內在節奏…</p>
+        </div>
+      </section>
+
+      <!-- 4. 結果頁 -->
+      <section id="screen-result" class="screen" aria-label="測驗結果">
+        <div class="result-hero">
+          <div id="result-art" class="result-art"></div>
+          <span class="result-eyebrow">你的內在能量類型</span>
+          <h2 id="result-title" class="result-title"></h2>
+          <p id="result-tag" class="result-tag"></p>
+        </div>
+
+        <p id="result-desc" class="result-desc"></p>
+
+        <div class="relation-grid">
+          <div class="relation-box">
+            <div class="relation-label">最合拍類型</div>
+            <div id="result-compatible" class="relation-value"></div>
+          </div>
+          <div class="relation-box">
+            <div class="relation-label">最容易摩擦類型</div>
+            <div id="result-friction" class="relation-value"></div>
+          </div>
+        </div>
+
+        <div class="breakdown-section">
+          <div class="breakdown-title">四種內在能量比例</div>
+          <div id="breakdown-bars"></div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-download" class="btn btn-accent" type="button">下載結果小卡圖（PNG）</button>
+          <button id="btn-share" class="btn btn-outline-accent" type="button">分享／複製結果</button>
+          <button id="btn-restart" class="btn btn-primary" type="button">重新測驗</button>
+          <!-- 若此網頁直接放在網站根目錄，可將 href 改成 "./" 或首頁實際檔名 -->
+          <a id="btn-home" class="btn btn-secondary" href="../index.html">返回首頁</a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 複製／下載提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       集中資料區：題庫（QUESTIONS）與結果卡片（RESULTS）
+       方便日後直接修改文案，或將 svg 改為 ./images/xxx.png 圖片路徑。
+    ===================================================================== */
+
+    // 題庫陣列：每題 4 個選項依序對應 A、B、C、D 四種能量類型
+    const QUESTIONS = [
+      {
+        text: "忙完一整天終於回到家，推開門那一刻你最想先做什麼？",
+        options: [
+          { type: "A", text: "拉開窗簾吹一會兒晚風，讓空氣重新流動" },
+          { type: "B", text: "泡一杯熱飲窩在沙發角落，暫時不看手機" },
+          { type: "C", text: "點一盞暖黃小燈，隨手把桌上的雜物歸位" },
+          { type: "D", text: "打開喜歡的播放清單，跟著旋律輕輕晃動" }
+        ]
+      },
+      {
+        text: "如果突然多出一個沒有任何安排的雨天下午，你會怎麼度過？",
+        options: [
+          { type: "A", text: "撑傘去附近走走，聽雨滴打在葉子上的聲音" },
+          { type: "B", text: "蓋上薄被補眠或發呆，允許自己什麼都不做" },
+          { type: "C", text: "慢慢煮一鍋湯或寫幾行字，整理這週的思緒" },
+          { type: "D", text: "傳訊息約懂你的朋友聊聊近況，或看部輕鬆電影" }
+        ]
+      },
+      {
+        text: "心裡有點悶、說不上哪裡累時，什麼畫面最能讓你鬆一口氣？",
+        options: [
+          { type: "A", text: "傍晚海邊漸層的天空，風把雲慢慢推開" },
+          { type: "B", text: "陽光斜照在木頭地板上，安靜得只聽見時鐘聲" },
+          { type: "C", text: "剛烤好出爐的麵包香氣，整間屋子暖烘烘的" },
+          { type: "D", text: "夜裡遠處亮起的營火，大家圍坐著小聲說笑" }
+        ]
+      },
+      {
+        text: "朋友遇到低潮來找你吐苦水，你通常會怎麼陪他？",
+        options: [
+          { type: "A", text: "帶他離開原本的空間散散步，換個呼吸的節奏" },
+          { type: "B", text: "安靜坐在旁邊遞上面紙，不急著給任何建議" },
+          { type: "C", text: "幫他把混亂的事一件件理清楚，陪他找下一步" },
+          { type: "D", text: "講個可愛的小插曲逗他笑，提醒他不用一個人扛" }
+        ]
+      },
+      {
+        text: "挑一張想放在書桌旁的小卡片，你會被哪一句話吸引？",
+        options: [
+          { type: "A", text: "「不必急著抵達，風會帶你去該去的地方。」" },
+          { type: "B", text: "「今天已經很努力了，剩下的交給明天吧。」" },
+          { type: "C", text: "「慢慢種下的每一點溫柔，都會在時間裡發芽。」" },
+          { type: "D", text: "「你比自己以為的更亮，也值得被好好接住。」" }
+        ]
+      },
+      {
+        text: "如果能把此刻的心情裝進一個小瓶子，裡面會是什麼？",
+        options: [
+          { type: "A", text: "帶著青草與海鹽氣息的透明微風" },
+          { type: "B", text: "溫熱柔軟、像剛曬過太陽的棉花雲朵" },
+          { type: "C", text: "琥珀色蜂蜜與淡淡木質調的安心香氣" },
+          { type: "D", text: "會隨光線折射出細碎金光的暖橘色星砂" }
+        ]
+      }
+    ];
+
+    // 結果卡片物件：包含代表色、光暈色、文案、合拍/摩擦類型與內嵌 SVG 幾何插圖
+    // 若想改用圖片檔案，只要在該類型加上 imageSrc: "./images/wind.png"，程式會自動優先顯示圖片
+    const RESULTS = {
+      A: {
+        name: "微風流光",
+        color: "#5B8E9D",
+        softBg: "#EDF4F6",
+        glow: "rgba(91, 142, 157, 0.28)",
+        tag: "把擁擠的情緒吹散，替心留一扇透氣的窗",
+        desc: "你的內在像傍晚穿過樹梢的風，敏銳又懂得留白。當外界太吵雜時，你不需要硬撐著融入，只要換個空間、走幾步路，心就會自然找回輕盈。你的溫柔在於不束縛別人，也提醒自己不必一直停在原地。",
+        compatible: "B（靜水月光）",
+        friction: "C（暖木燈火）",
+        imageSrc: "",
+        svg: `
+          <svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="微風流光幾何插圖">
+            <circle cx="48" cy="48" r="34" fill="#5B8E9D" fill-opacity="0.12"/>
+            <path d="M18 39H56C61.5228 39 66 34.5228 66 29C66 23.4772 61.5228 19 56 19C52 19 49 21.2 47.8 24" stroke="#5B8E9D" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M16 50H70C74.4183 50 78 53.5817 78 58C78 62.4183 74.4183 66 70 66C66.8 66 64.2 64.2 63 61.8" stroke="#5B8E9D" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M24 61H48C51.3137 61 54 63.6863 54 67C54 70.3137 51.3137 73 48 73" stroke="#7AAAB8" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="28" cy="27" r="2.6" fill="#5B8E9D" fill-opacity="0.5"/>
+          </svg>
+        `
+      },
+      B: {
+        name: "靜水月光",
+        color: "#6C7A9C",
+        softBg: "#F0F2F7",
+        glow: "rgba(108, 122, 156, 0.28)",
+        tag: "安靜接住所有疲憊，不必開口也能被理解",
+        desc: "你的能量深沉而平緩，像夜裡映著微光的湖面。很多時候你不是沒感覺，只是需要一點獨處的時間把情緒慢慢沉澱。和你相處的人總會不自覺放慢語速，因為你的存在本身就是一種不催促的安心感。",
+        compatible: "A（微風流光）",
+        friction: "D（營火星砂）",
+        imageSrc: "",
+        svg: `
+          <svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="靜水月光幾何插圖">
+            <circle cx="48" cy="48" r="34" fill="#6C7A9C" fill-opacity="0.12"/>
+            <path d="M56 21C44.4 22.8 35.5 32.8 35.5 44.9C35.5 58.3 46.3 69.1 59.7 69.1C63.8 69.1 67.6 68.1 71 66.3C67 73.1 59.6 77.6 51.1 77.6C38.3 77.6 28 67.3 28 54.5C28 42.3 37.5 32.2 49.5 31.4" stroke="#6C7A9C" stroke-width="3" stroke-linecap="round" fill="#6C7A9C" fill-opacity="0.18"/>
+            <path d="M24 72H72" stroke="#6C7A9C" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>
+            <path d="M32 78H64" stroke="#6C7A9C" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
+            <circle cx="62" cy="34" r="2.8" fill="#6C7A9C" fill-opacity="0.7"/>
+            <circle cx="70" cy="45" r="1.8" fill="#6C7A9C" fill-opacity="0.45"/>
+          </svg>
+        `
+      },
+      C: {
+        name: "暖木燈火",
+        color: "#B57C56",
+        softBg: "#F7F0EB",
+        glow: "rgba(181, 124, 86, 0.28)",
+        tag: "在日常的小秩序裡，替自己點一盞不滅的燈",
+        desc: "你的內在帶著踏實的木質暖意，越是混亂的時候，越能透過一杯熱茶、一頓好好吃的飯把生活穩住。你習慣用行動照顧身邊的人，也別忘了把同樣的耐心留一份給自己，偶爾亂一點點也沒關係。",
+        compatible: "D（營火星砂）",
+        friction: "A（微風流光）",
+        imageSrc: "",
+        svg: `
+          <svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="暖木燈火幾何插圖">
+            <circle cx="48" cy="48" r="34" fill="#B57C56" fill-opacity="0.12"/>
+            <path d="M34 31H62L69 51H27L34 31Z" fill="#B57C56" fill-opacity="0.22" stroke="#B57C56" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M48 51V70" stroke="#B57C56" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M36 70H60" stroke="#B57C56" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M48 20V25" stroke="#B57C56" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
+            <path d="M26 57C28 59.5 31 61 34 61" stroke="#D19D77" stroke-width="2" stroke-linecap="round"/>
+            <path d="M70 57C68 59.5 65 61 62 61" stroke="#D19D77" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="48" cy="43" r="5" fill="#D99B6C" fill-opacity="0.65"/>
+          </svg>
+        `
+      },
+      D: {
+        name: "營火星砂",
+        color: "#D98254",
+        softBg: "#FAF0EA",
+        glow: "rgba(217, 130, 84, 0.30)",
+        tag: "把細碎的善意聚在一起，照亮剛剛好的一圈溫度",
+        desc: "你的能量像夜色裡劈啪作響的小營火，不刺眼，卻足以讓靠近的人覺得暖呼呼。你總能在平凡日子裡發現好玩的小亮點，並順手分給別人。記得在替大家添柴火的時候，也留一點餘溫給疲憊的自己。",
+        compatible: "C（暖木燈火）",
+        friction: "B（靜水月光）",
+        imageSrc: "",
+        svg: `
+          <svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="營火星砂幾何插圖">
+            <circle cx="48" cy="48" r="34" fill="#D98254" fill-opacity="0.12"/>
+            <path d="M48 23C55 34 63 41 63 52C63 60.8 56.3 68 48 68C39.7 68 33 60.8 33 52C33 43.8 38.5 37.5 42 33.5C42.2 38.5 44.5 40.5 46 41C45.5 33.5 47 28 48 23Z" fill="#D98254" fill-opacity="0.28" stroke="#D98254" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M48 45C51.5 49.5 54 53 54 56.5C54 60 51.3 63 48 63C44.7 63 42 60 42 56.5C42 53 44.5 49.5 48 45Z" fill="#E8A26B"/>
+            <path d="M31 73L65 65" stroke="#B57C56" stroke-width="3" stroke-linecap="round"/>
+            <path d="M31 65L65 73" stroke="#B57C56" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="67" cy="31" r="2.6" fill="#D98254"/>
+            <circle cx="29" cy="34" r="2" fill="#E8A26B"/>
+            <circle cx="58" cy="22" r="1.8" fill="#D98254" fill-opacity="0.65"/>
+          </svg>
+        `
+      }
+    };
+
+    const TYPE_ORDER = ["A", "B", "C", "D"];
+    const LOADING_DURATION_MS = 1150; // 呼吸感過場停留時間（毫秒），想更快或更慢改這裡即可
+
+    /* =====================================================================
+       狀態變數（不寫入 localStorage，每次開啟皆重新開始）
+    ===================================================================== */
+    let currentIndex = 0;         // 目前題號索引（0 ～ 5）
+    let answers = new Array(QUESTIONS.length).fill(null); // 記錄 6 題各自的選擇（"A"|"B"|"C"|"D"）
+    let isTransitioning = false;  // 防連點鎖定旗標
+    let currentResultType = null; // 當前顯示的勝出類型
+    let toastTimer = null;
+
+    /* =====================================================================
+       柔和提示音引擎（瀏覽器內建 Web Audio API，完全免外部音檔）
+    ===================================================================== */
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioContext() {
+      if (isMuted) return null;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    // 播放單顆柔和音符
+    function playTone(freqStart, freqEnd, duration, peakGain, delay = 0, type = "sine") {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd && freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    }
+
+    // 點擊選項：輕柔水滴泛音
+    function playSelectSound() {
+      playTone(523.25, 659.25, 0.16, 0.055, 0, "sine");
+      playTone(1046.5, 1046.5, 0.12, 0.015, 0.01, "triangle");
+    }
+
+    // 點擊上一題：輕輕往下退一步的柔音
+    function playPrevSound() {
+      playTone(440, 369.99, 0.12, 0.038, 0, "sine");
+    }
+
+    // 揭曉結果：療癒系大七和弦輕柔琶音（C5 - E5 - G5 - B5）
+    function playResultSound() {
+      const notes = [523.25, 659.25, 783.99, 987.77];
+      notes.forEach((freq, idx) => {
+        playTone(freq, freq, 1.05, 0.042, idx * 0.1, "sine");
+      });
+    }
+
+    /* =====================================================================
+       取得 DOM 元素
+    ===================================================================== */
+    const mainCard = document.getElementById("main-card");
+    const btnSound = document.getElementById("btn-sound");
+    const iconSoundOn = document.getElementById("icon-sound-on");
+    const iconSoundOff = document.getElementById("icon-sound-off");
+    const soundLabel = document.getElementById("sound-label");
+
+    const screens = {
+      cover: document.getElementById("screen-cover"),
+      quiz: document.getElementById("screen-quiz"),
+      loading: document.getElementById("screen-loading"),
+      result: document.getElementById("screen-result")
+    };
+
+    const btnStart = document.getElementById("btn-start");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnRestart = document.getElementById("btn-restart");
+    const btnShare = document.getElementById("btn-share");
+    const btnDownload = document.getElementById("btn-download");
+
+    const progressLabel = document.getElementById("progress-label");
+    const progressPercent = document.getElementById("progress-percent");
+    const progressFill = document.getElementById("progress-fill");
+    const progressTrack = document.querySelector(".progress-track");
+    const questionStage = document.getElementById("question-stage");
+    const questionText = document.getElementById("question-text");
+    const optionsList = document.getElementById("options-list");
+
+    const resultArt = document.getElementById("result-art");
+    const resultTitle = document.getElementById("result-title");
+    const resultTag = document.getElementById("result-tag");
+    const resultDesc = document.getElementById("result-desc");
+    const resultCompatible = document.getElementById("result-compatible");
+    const resultFriction = document.getElementById("result-friction");
+    const breakdownBars = document.getElementById("breakdown-bars");
+    const toastEl = document.getElementById("toast");
+
+    /* =====================================================================
+       靜音開關控制
+    ===================================================================== */
+    function handleToggleSound() {
+      isMuted = !isMuted;
+      btnSound.classList.toggle("is-muted", isMuted);
+      btnSound.setAttribute("aria-pressed", String(isMuted));
+      iconSoundOn.style.display = isMuted ? "none" : "block";
+      iconSoundOff.style.display = isMuted ? "block" : "none";
+      soundLabel.textContent = isMuted ? "已靜音" : "音效開";
+      if (!isMuted) {
+        playSelectSound();
+      }
+    }
+
+    /* =====================================================================
+       畫面切換工具
+    ===================================================================== */
+    function showScreen(name) {
+      Object.keys(screens).forEach((key) => {
+        screens[key].classList.toggle("active", key === name);
+      });
+      // 只有結果頁開啟淡入邊框光暈
+      mainCard.classList.toggle("result-glow", name === "result");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 2500);
+    }
+
+    /* =====================================================================
+       渲染題目與進度條
+    ===================================================================== */
+    function renderQuestion(index) {
+      const q = QUESTIONS[index];
+      const total = QUESTIONS.length;
+      const step = index + 1;
+      const pct = Math.round((step / total) * 100);
+
+      progressLabel.textContent = `第 ${step} / ${total} 題`;
+      progressPercent.textContent = `${pct}%`;
+      progressFill.style.width = `${pct}%`;
+      progressTrack.setAttribute("aria-valuenow", String(step));
+
+      questionText.textContent = q.text;
+      optionsList.innerHTML = "";
+
+      q.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        if (answers[index] === opt.type) {
+          btn.classList.add("selected");
+        }
+
+        const badge = document.createElement("span");
+        badge.className = "option-badge";
+        badge.textContent = opt.type;
+
+        const label = document.createElement("span");
+        label.textContent = opt.text;
+
+        btn.appendChild(badge);
+        btn.appendChild(label);
+
+        btn.addEventListener("click", () => handleSelectOption(opt.type, btn));
+        optionsList.appendChild(btn);
+      });
+
+      // 第 1 題隱藏「上一題」按鈕
+      btnPrev.classList.toggle("hidden", index === 0);
+    }
+
+    /* =====================================================================
+       選擇選項：播放輕柔音效 → 立即高亮 → 約 0.25 秒平滑切換下一題或進入過場
+    ===================================================================== */
+    function handleSelectOption(type, clickedBtn) {
+      if (isTransitioning) return;
+      isTransitioning = true;
+
+      playSelectSound();
+
+      // 覆蓋該題的作答紀錄（重選時不會重複累加）
+      answers[currentIndex] = type;
+
+      // 立即高亮回饋
+      const allBtns = optionsList.querySelectorAll(".option-btn");
+      allBtns.forEach((b) => b.classList.remove("selected"));
+      clickedBtn.classList.add("selected");
+
+      setTimeout(() => {
+        if (currentIndex < QUESTIONS.length - 1) {
+          questionStage.classList.add("fading");
+          setTimeout(() => {
+            currentIndex += 1;
+            renderQuestion(currentIndex);
+            questionStage.classList.remove("fading");
+            isTransitioning = false;
+          }, 160);
+        } else {
+          // 6 題皆已作答，進入柔和呼吸感計算過場
+          showScreen("loading");
+          setTimeout(() => {
+            calculateAndRenderResult();
+            showScreen("result");
+            playResultSound();
+            isTransitioning = false;
+          }, LOADING_DURATION_MS);
+        }
+      }, 250);
+    }
+
+    /* =====================================================================
+       回到上一題（重選會直接覆蓋該題答案）
+    ===================================================================== */
+    function handlePrevQuestion() {
+      if (isTransitioning || currentIndex <= 0) return;
+      isTransitioning = true;
+      playPrevSound();
+      questionStage.classList.add("fading");
+      setTimeout(() => {
+        currentIndex -= 1;
+        renderQuestion(currentIndex);
+        questionStage.classList.remove("fading");
+        isTransitioning = false;
+      }, 150);
+    }
+
+    /* =====================================================================
+       計分與同分規則
+       1. 統計 A/B/C/D 出現次數（0～6 分）
+       2. 最高分者勝出
+       3. 若出現同分，以「最後作答且並列最高分的那一題」所選類型勝出
+    ===================================================================== */
+    function calculateAndRenderResult() {
+      const scores = { A: 0, B: 0, C: 0, D: 0 };
+
+      answers.forEach((choice) => {
+        if (choice && Object.prototype.hasOwnProperty.call(scores, choice)) {
+          scores[choice] += 1;
+        }
+      });
+
+      const maxScore = Math.max(...TYPE_ORDER.map((t) => scores[t]));
+
+      // 從最後一題往前找，第一個分數等於 maxScore 的選擇即為最終勝出類型
+      let winner = "A";
+      for (let i = answers.length - 1; i >= 0; i -= 1) {
+        const t = answers[i];
+        if (t && scores[t] === maxScore) {
+          winner = t;
+          break;
+        }
+      }
+
+      currentResultType = winner;
+      const info = RESULTS[winner];
+
+      // 動態套用該類型代表色與光暈色
+      document.documentElement.style.setProperty("--accent", info.color);
+      document.documentElement.style.setProperty("--accent-soft", info.softBg);
+      document.documentElement.style.setProperty("--accent-glow", info.glow);
+
+      // 渲染插圖（若有填 imageSrc 則優先顯示圖片，否則顯示內嵌 SVG）
+      if (info.imageSrc) {
+        resultArt.innerHTML = `<img src="${info.imageSrc}" alt="${info.name}插圖" />`;
+      } else {
+        resultArt.innerHTML = info.svg;
+      }
+
+      resultTitle.textContent = info.name;
+      resultTag.textContent = `「${info.tag}」`;
+      resultDesc.textContent = info.desc;
+      resultCompatible.textContent = info.compatible;
+      resultFriction.textContent = info.friction;
+
+      // 渲染 A、B、C、D 四種能量橫向比例條（分數 ÷ 6 四捨五入到整數）
+      breakdownBars.innerHTML = "";
+      const totalQuestions = QUESTIONS.length;
+
+      TYPE_ORDER.forEach((type) => {
+        const count = scores[type];
+        const percent = Math.round((count / totalQuestions) * 100);
+        const typeInfo = RESULTS[type];
+        const isWinner = type === winner;
+
+        const row = document.createElement("div");
+        row.className = "bar-row";
+
+        const meta = document.createElement("div");
+        meta.className = "bar-meta";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = `${type}｜${typeInfo.name}`;
+        if (isWinner) nameSpan.classList.add("is-winner");
+
+        const valueSpan = document.createElement("span");
+        valueSpan.textContent = `${percent}%（${count} 題）`;
+        if (isWinner) valueSpan.classList.add("is-winner");
+
+        meta.appendChild(nameSpan);
+        meta.appendChild(valueSpan);
+
+        const track = document.createElement("div");
+        track.className = "bar-track";
+
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        fill.style.backgroundColor = typeInfo.color;
+        fill.dataset.targetWidth = `${percent}%`;
+
+        track.appendChild(fill);
+        row.appendChild(meta);
+        row.appendChild(track);
+        breakdownBars.appendChild(row);
+      });
+
+      // 觸發比例條滑動動畫
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          breakdownBars.querySelectorAll(".bar-fill").forEach((el) => {
+            el.style.width = el.dataset.targetWidth;
+          });
+        });
+      });
+    }
+
+    /* =====================================================================
+       產出可下載的結果小卡圖（PNG，1080×1920 限動比例）
+       包含：能量插圖 ＋ 名稱 ＋ 標籤
+    ===================================================================== */
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // 協助中文字串依寬度自動換行置中繪製
+    function drawWrappedText(ctx, text, centerX, startY, maxWidth, lineHeight) {
+      const chars = Array.from(text);
+      let line = "";
+      let lines = [];
+
+      for (let i = 0; i < chars.length; i += 1) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+          lines.push(line);
+          line = chars[i];
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) lines.push(line);
+
+      lines.forEach((l, idx) => {
+        ctx.fillText(l, centerX, startY + idx * lineHeight);
+      });
+      return lines.length;
+    }
+
+    function loadSvgAsImage(svgString) {
+      return new Promise((resolve, reject) => {
+        const cleanSvg = svgString.trim().replace(
+          "<svg ",
+          '<svg width="420" height="420" '
+        );
+        const encoded = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(cleanSvg);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = encoded;
+      });
+    }
+
+    async function handleDownloadCard() {
+      if (!currentResultType) return;
+      const info = RESULTS[currentResultType];
+
+      btnDownload.disabled = true;
+      const originalText = btnDownload.textContent;
+      btnDownload.textContent = "小卡產生中…";
+
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext("2d");
+
+        // 1. 暖米白底色 + 柔和徑向光暈
+        ctx.fillStyle = "#F7F4EE";
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        const glowGrad = ctx.createRadialGradient(540, 760, 80, 540, 760, 680);
+        glowGrad.addColorStop(0, info.glow);
+        glowGrad.addColorStop(1, "rgba(247, 244, 238, 0)");
+        ctx.fillStyle = glowGrad;
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        // 2. 中央白色圓角小卡
+        const cardX = 96;
+        const cardY = 260;
+        const cardW = 888;
+        const cardH = 1360;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(36, 41, 46, 0.08)";
+        ctx.shadowBlur = 48;
+        ctx.shadowOffsetY = 20;
+        ctx.fillStyle = "#FFFFFF";
+        drawRoundRect(ctx, cardX, cardY, cardW, cardH, 60);
+        ctx.fill();
+        ctx.restore();
+
+        // 代表色細邊框
+        ctx.strokeStyle = info.color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 4;
+        drawRoundRect(ctx, cardX, cardY, cardW, cardH, 60);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        const fontStack = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // 3. 頂部測驗標題
+        ctx.fillStyle = "#5C636A";
+        ctx.font = `500 34px ${fontStack}`;
+        ctx.fillText("你的內在能量是什麼模樣？", 540, 380);
+
+        ctx.strokeStyle = "#ECE7DC";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(460, 426);
+        ctx.lineTo(620, 426);
+        ctx.stroke();
+
+        // 4. 能量插圖圓形底座
+        ctx.fillStyle = info.softBg;
+        ctx.beginPath();
+        ctx.arc(540, 700, 210, 0, Math.PI * 2);
+        ctx.fill();
+
+        const img = await loadSvgAsImage(info.svg);
+        ctx.drawImage(img, 540 - 175, 700 - 175, 350, 350);
+
+        // 5. 類型副標與名稱
+        ctx.fillStyle = info.color;
+        ctx.font = `600 34px ${fontStack}`;
+        ctx.fillText(`能量類型 ${currentResultType}`, 540, 995);
+
+        ctx.fillStyle = "#24292E";
+        ctx.font = `700 84px ${fontStack}`;
+        ctx.fillText(info.name, 540, 1098);
+
+        // 6. 療癒標籤底框
+        const pillX = 166;
+        const pillY = 1200;
+        const pillW = 748;
+        const pillH = 186;
+        ctx.fillStyle = info.softBg;
+        drawRoundRect(ctx, pillX, pillY, pillW, pillH, 36);
+        ctx.fill();
+
+        ctx.fillStyle = info.color;
+        ctx.font = `600 38px ${fontStack}`;
+        drawWrappedText(ctx, `「${info.tag}」`, 540, 1272, 660, 58);
+
+        // 7. 底部溫柔小語
+        ctx.fillStyle = "#8C9196";
+        ctx.font = `400 28px ${fontStack}`;
+        ctx.fillText("放慢呼吸，看見心裡正在發光的角落", 540, 1510);
+
+        // 8. 觸發 PNG 下載
+        const fileName = `內在能量-${info.name}.png`;
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              showToast("產生圖片失敗，請改用截圖分享");
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast("已下載結果小卡圖，可以發限動囉");
+          }, "image/png");
+        } else {
+          const dataUrl = canvas.toDataURL("image/png");
+          const link = document.createElement("a");
+          link.href = dataUrl;
+          link.download = fileName;
+          link.click();
+          showToast("已下載結果小卡圖，可以發限動囉");
+        }
+      } catch (err) {
+        showToast("產生小卡時遇到問題，請手動截圖分享");
+      } finally {
+        btnDownload.disabled = false;
+        btnDownload.textContent = originalText;
+      }
+    }
+
+    /* =====================================================================
+       分享／複製結果（優先 navigator.share，否則複製到剪貼簿）
+    ===================================================================== */
+    async function handleShareResult() {
+      if (!currentResultType) return;
+      const info = RESULTS[currentResultType];
+      const shareText = `我在〈你的內在能量〉測出：【${info.name}】— ${info.tag}`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "你的內在能量是什麼模樣？",
+            text: shareText
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareText);
+          showToast("已複製結果，可以去貼上分享囉");
+          return;
+        }
+      } catch (err) {
+        // 往下走相容備案
+      }
+
+      const textarea = document.createElement("textarea");
+      textarea.value = shareText;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("已複製結果，可以去貼上分享囉");
+      } catch (err) {
+        showToast("瀏覽器限制複製，請手動截圖分享");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /* =====================================================================
+       重新測驗：清空作答陣列並回到第 1 題
+    ===================================================================== */
+    function handleRestart() {
+      answers = new Array(QUESTIONS.length).fill(null);
+      currentIndex = 0;
+      currentResultType = null;
+      isTransitioning = false;
+      document.documentElement.style.setProperty("--accent", "#4A6B65");
+      document.documentElement.style.setProperty("--accent-soft", "#EDF2F1");
+      document.documentElement.style.setProperty("--accent-glow", "rgba(74, 107, 101, 0.22)");
+      renderQuestion(0);
+      showScreen("quiz");
+    }
+
+    /* =====================================================================
+       綁定按鈕事件
+    ===================================================================== */
+    btnSound.addEventListener("click", handleToggleSound);
+    btnStart.addEventListener("click", () => {
+      playSelectSound();
+      handleRestart();
+    });
+    btnPrev.addEventListener("click", handlePrevQuestion);
+    btnRestart.addEventListener("click", () => {
+      playSelectSound();
+      handleRestart();
+    });
+    btnShare.addEventListener("click", handleShareResult);
+    btnDownload.addEventListener("click", handleDownloadCard);
+  </script>
+</body>
+</html>
