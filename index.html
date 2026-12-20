@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
+<html lang="zh-Hant"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ruby牧場物語・鄉村部落</title>
@@ -8,8 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 載入 Google Fonts: Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
   <!-- 載入 Three.js、OrbitControls 與 GLTFLoader (固定穩定版本 0.128.0) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -181,9 +180,9 @@
       </div>
 
       <!-- 模式切換按鈕 -->
-      <button id="btn-toggle-mode" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm bg-meadow text-white hover:bg-meadowDark active:scale-95 shrink-0">
-        <span id="mode-icon">👀</span>
-        <span id="mode-text">切換編輯模式</span>
+      <button id="btn-toggle-mode" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm bg-wood text-white hover:bg-woodDark active:scale-95 shrink-0">
+        <span id="mode-icon">🛠️</span>
+        <span id="mode-text">回到訪客模式</span>
       </button>
     </div>
 
@@ -227,7 +226,7 @@
   </header>
 
   <!-- 編輯模式頂部明顯狀態提示條 -->
-  <div id="edit-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 glass-panel px-4 py-1.5 rounded-full text-xs font-bold text-woodDark flex items-center gap-2 border-amberGlow pointer-events-none transition-all duration-200 opacity-0 -translate-y-2">
+  <div id="edit-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 glass-panel px-4 py-1.5 rounded-full text-xs font-bold text-woodDark flex items-center gap-2 border-amberGlow pointer-events-none transition-all duration-200">
     <span>🖐️</span>
     <span>編輯模式：可直接在 3D 畫面按住建築拖曳移動，雙擊建築可平滑拉近聚焦</span>
   </div>
@@ -243,7 +242,7 @@
       <div>
         <h3 id="hover-title" class="font-black text-woodDark text-sm">記帳家</h3>
         <p id="hover-desc" class="text-xs text-wood/90 mt-0.5 leading-relaxed">溫馨的木屋風車，記錄每日收支與金幣存摺。</p>
-        <p id="hover-hint" class="text-[11px] font-bold text-meadowDark mt-1.5">點擊或按 E 開啟網頁連結 →</p>
+        <p id="hover-hint" class="text-[11px] font-bold text-meadowDark mt-1.5">按住拖曳移動／雙擊拉近聚焦 🖐️</p>
       </div>
     </div>
   </div>
@@ -279,7 +278,7 @@
   </div>
 
   <!-- 右側收合式編輯面板 (手機版為底部抽屜) -->
-  <aside id="editor-panel" class="fixed z-30 glass-panel transition-transform duration-300 ease-out bottom-0 left-0 right-0 max-h-[60vh] rounded-t-3xl sm:top-20 sm:bottom-3 sm:right-3 sm:left-auto sm:w-80 sm:max-h-none sm:rounded-3xl flex flex-col overflow-hidden sm:translate-y-0 translate-y-full sm:translate-x-[120%]">
+  <aside id="editor-panel" class="fixed z-30 glass-panel transition-transform duration-300 ease-out bottom-0 left-0 right-0 max-h-[60vh] rounded-t-3xl sm:top-20 sm:bottom-3 sm:right-3 sm:left-auto sm:w-80 sm:max-h-none sm:rounded-3xl flex flex-col overflow-hidden sm:translate-y-0 translate-y-0 sm:translate-x-0">
 
     <!-- 面板標頭 -->
     <div class="px-4 py-3 border-b border-wood/15 flex items-center justify-between bg-white/40 shrink-0">
@@ -287,7 +286,7 @@
         <span class="text-lg">🛠️</span>
         <div>
           <h2 class="font-black text-woodDark text-sm">部落編輯面板</h2>
-          <p id="save-status" class="text-[10px] font-bold text-meadowDark">已自動儲存</p>
+          <p id="save-status" class="text-[10px] font-bold text-meadowDark">已自動儲存 (01:56)</p>
         </div>
       </div>
       <button id="btn-close-editor" class="w-8 h-8 rounded-full bg-wood/10 hover:bg-wood/20 text-woodDark flex items-center justify-center text-sm font-bold transition-colors" title="回到訪客模式">
@@ -357,7 +356,7 @@
               <label class="block text-[11px] font-bold text-wood mb-1">主色調</label>
               <div class="flex items-center gap-2 bg-cream border border-wood/20 rounded-xl px-2 py-1">
                 <input id="edit-color" type="color" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0">
-                <span id="edit-color-hex" class="text-[11px] font-mono text-woodDark">#E07A5F</span>
+                <span id="edit-color-hex" class="text-[11px] font-mono text-woodDark">#6BBF59</span>
               </div>
             </div>
           </div>
@@ -384,7 +383,7 @@
           <div>
             <div class="flex items-center justify-between text-[11px] font-bold text-wood mb-1">
               <span>縮放大小</span>
-              <span id="edit-scale-val" class="text-meadowDark">1.05x</span>
+              <span id="edit-scale-val" class="text-meadowDark">1.00x</span>
             </div>
             <input id="edit-scale" type="range" min="0.4" max="2.2" step="0.05" class="w-full">
           </div>
@@ -393,7 +392,7 @@
           <div>
             <div class="flex items-center justify-between text-[11px] font-bold text-wood mb-1">
               <span>旋轉方向</span>
-              <span id="edit-rot-val" class="text-meadowDark">25°</span>
+              <span id="edit-rot-val" class="text-meadowDark">50°</span>
             </div>
             <input id="edit-rot" type="range" min="0" max="360" step="5" class="w-full">
           </div>
@@ -474,8 +473,8 @@
     // ==========================================
     const STORAGE_KEY = 'ranch_village_3d_ruby_v2';
 
-    const EMBEDDED_CONFIG = {"buildings":[{"id":"b_accounting","name":"記帳家","icon":"💰","desc":"溫馨的木屋風車，記錄每日收支與金幣存摺。","url":"./accounting.html","shape":"windmill","color":"#E07A5F","x":-7.5,"z":-4.5,"scale":1.05,"rotation":25},{"id":"b_tetris","name":"俄羅斯家","icon":"🧩","desc":"色彩繽紛的積木塔屋，挑戰消除方塊的高分紀錄！","url":"","shape":"blocks","color":"#4EA8DE","x":6.5,"z":-5.5,"scale":1,"rotation":-20},{"id":"b_snake","name":"貪食蛇家","icon":"🐍","desc":"藏在蘋果果園裡的小屋，來場療癒又刺激的貪食蛇冒險。","url":"","shape":"orchard","color":"#6BBF59","x":-8.5,"z":5.5,"scale":1,"rotation":50},{"id":"b_gacha","name":"抽卡語錄家","icon":"🎴","desc":"掛滿許願木牌與彩色旗幟的小神社，每天抽一句暖心語錄。","url":"","shape":"shrine","color":"#F2A541","x":7.5,"z":4.5,"scale":1,"rotation":-35},{"id":"b_quiz","name":"心理測驗家","icon":"🔮","desc":"飄浮發光水晶的圓頂草屋，探索你內心的小宇宙。","url":"","shape":"crystal","color":"#9B72CF","x":0,"z":-9.5,"scale":1.1,"rotation":0}],"scenery":[{"id":"s_t1","type":"tree","x":-13.5,"z":-2,"scale":1.2,"rotation":15},{"id":"s_t2","type":"tree","x":-12,"z":-9,"scale":0.95,"rotation":80},{"id":"s_t3","type":"tree","x":11.5,"z":-10.5,"scale":1.15,"rotation":40},{"id":"s_t4","type":"tree","x":13.5,"z":0.5,"scale":1.05,"rotation":120},{"id":"s_t5","type":"tree","x":-3.5,"z":-13.5,"scale":1,"rotation":210},{"id":"s_t6","type":"tree","x":4,"z":-13,"scale":1.25,"rotation":300},{"id":"s_t7","type":"tree","x":-13,"z":9,"scale":1.1,"rotation":55},{"id":"s_t8","type":"tree","x":12.5,"z":9.5,"scale":1,"rotation":165},{"id":"s_t9","type":"tree","x":-4.5,"z":11.5,"scale":0.9,"rotation":25},{"id":"s_r1","type":"rock","x":-10.5,"z":0.8,"scale":1,"rotation":10},{"id":"s_r2","type":"rock","x":10.5,"z":-2,"scale":1.2,"rotation":60},{"id":"s_r3","type":"rock","x":3.5,"z":8.5,"scale":0.85,"rotation":130},{"id":"s_r4","type":"rock","x":-2.8,"z":-6.2,"scale":0.7,"rotation":45},{"id":"s_f1","type":"flower","x":-3.2,"z":-1.5,"scale":1,"rotation":0},{"id":"s_f2","type":"flower","x":3.5,"z":-1.8,"scale":1.1,"rotation":40},{"id":"s_f3","type":"flower","x":-5.2,"z":2.8,"scale":0.9,"rotation":80},{"id":"s_f4","type":"flower","x":4.8,"z":2.2,"scale":1.05,"rotation":120},{"id":"s_f5","type":"flower","x":1.2,"z":6.8,"scale":1.15,"rotation":20},{"id":"s_c1","type":"cloud","x":-12,"z":-10,"scale":1.2,"rotation":0},{"id":"s_c2","type":"cloud","x":14,"z":-8,"scale":1,"rotation":25},{"id":"s_c3","type":"cloud","x":2,"z":-16,"scale":1.4,"rotation":10},{"id":"s_c4","type":"cloud","x":-15,"z":6,"scale":0.9,"rotation":45},{"id":"s_c5","type":"cloud","x":13,"z":12,"scale":1.1,"rotation":15}],"timeMode":"day","autoTime":false}; /*__EMBEDDED_CONFIG__*/
-    const IS_STANDALONE_VIEWER = false; /*__IS_STANDALONE_VIEWER__*/
+    const EMBEDDED_CONFIG = {"buildings":[{"id":"b_accounting","name":"記帳家","icon":"💰","desc":"溫馨的木屋風車，記錄每日收支與金幣存摺。","url":"./accounting.html","shape":"windmill","color":"#E07A5F","x":-7.5,"z":-4.5,"scale":1.05,"rotation":25},{"id":"b_tetris","name":"俄羅斯家","icon":"🧩","desc":"色彩繽紛的積木塔屋，挑戰消除方塊的高分紀錄！","url":"./tetris.html","shape":"blocks","color":"#4EA8DE","x":6.5,"z":-5.5,"scale":1,"rotation":-20},{"id":"b_snake","name":"貪食蛇家","icon":"🐍","desc":"藏在蘋果果園裡的小屋，來場療癒又刺激的貪食蛇冒險。","url":"./snake.html","shape":"orchard","color":"#6BBF59","x":-8.5,"z":5.5,"scale":1,"rotation":50},{"id":"b_gacha","name":"抽卡語錄家","icon":"🎴","desc":"掛滿許願木牌與彩色旗幟的小神社，每天抽一句暖心語錄。","url":"./gacha.html","shape":"shrine","color":"#F2A541","x":7.5,"z":4.5,"scale":1,"rotation":-35},{"id":"b_quiz","name":"心理測驗家","icon":"🔮","desc":"飄浮發光水晶的圓頂草屋，探索你內心的小宇宙。","url":"./quiz.html","shape":"crystal","color":"#9B72CF","x":0,"z":-9.5,"scale":1.1,"rotation":0}],"scenery":[{"id":"s_t1","type":"tree","x":-13.5,"z":-2,"scale":1.2,"rotation":15},{"id":"s_t2","type":"tree","x":-12,"z":-9,"scale":0.95,"rotation":80},{"id":"s_t3","type":"tree","x":11.5,"z":-10.5,"scale":1.15,"rotation":40},{"id":"s_t4","type":"tree","x":13.5,"z":0.5,"scale":1.05,"rotation":120},{"id":"s_t5","type":"tree","x":-3.5,"z":-13.5,"scale":1,"rotation":210},{"id":"s_t6","type":"tree","x":4,"z":-13,"scale":1.25,"rotation":300},{"id":"s_t7","type":"tree","x":-13,"z":9,"scale":1.1,"rotation":55},{"id":"s_t8","type":"tree","x":12.5,"z":9.5,"scale":1,"rotation":165},{"id":"s_t9","type":"tree","x":-4.5,"z":11.5,"scale":0.9,"rotation":25},{"id":"s_r1","type":"rock","x":-10.5,"z":0.8,"scale":1,"rotation":10},{"id":"s_r2","type":"rock","x":10.5,"z":-2,"scale":1.2,"rotation":60},{"id":"s_r3","type":"rock","x":3.5,"z":8.5,"scale":0.85,"rotation":130},{"id":"s_r4","type":"rock","x":-2.8,"z":-6.2,"scale":0.7,"rotation":45},{"id":"s_f1","type":"flower","x":-3.2,"z":-1.5,"scale":1,"rotation":0},{"id":"s_f2","type":"flower","x":3.5,"z":-1.8,"scale":1.1,"rotation":40},{"id":"s_f3","type":"flower","x":-5.2,"z":2.8,"scale":0.9,"rotation":80},{"id":"s_f4","type":"flower","x":4.8,"z":2.2,"scale":1.05,"rotation":120},{"id":"s_f5","type":"flower","x":1.2,"z":6.8,"scale":1.15,"rotation":20},{"id":"s_c1","type":"cloud","x":-12,"z":-10,"scale":1.2,"rotation":0},{"id":"s_c2","type":"cloud","x":14,"z":-8,"scale":1,"rotation":25},{"id":"s_c3","type":"cloud","x":2,"z":-16,"scale":1.4,"rotation":10},{"id":"s_c4","type":"cloud","x":-15,"z":6,"scale":0.9,"rotation":45},{"id":"s_c5","type":"cloud","x":13,"z":12,"scale":1.1,"rotation":15}],"timeMode":"day","autoTime":false}; /*__EMBEDDED_CONFIG__*/
+    const IS_STANDALONE_VIEWER = true; /*__IS_STANDALONE_VIEWER__*/
 
     const SHAPE_META = {
       windmill:    { label: '木屋風車', icon: '💰' },
@@ -2138,5 +2137,5 @@
       setTimeout(() => showRubyBubble(IS_MOBILE ? '歡迎來到牧場部落～點搖桿陪我玩吧！' : '歡迎來到牧場部落～按 WASD 陪我玩吧！', 4.0), 800);
     });
   </script>
-</body>
-</html>
+
+</body></html>
